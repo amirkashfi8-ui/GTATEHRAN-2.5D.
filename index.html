@@ -1,377 +1,546 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#101820">
-<title>TEHRAN CRIME 2.5D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GTA TEHRAN 2.5D</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Tahoma,Arial,sans-serif;touch-action:none}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Tahoma,Arial}
 #game{position:fixed;inset:0}
-canvas{display:block;width:100%;height:100%}
-#hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
-.panel{background:#101820dd;color:#fff;border:1px solid #ffffff30;border-radius:12px;padding:8px 11px;box-shadow:0 4px 18px #0006;backdrop-filter:blur(5px)}
-#brand{font-weight:bold;color:#f5c451;font-size:13px}
-#stats{font-size:10px;line-height:1.9;color:#d9e3e8}
-#cashBox{text-align:center;min-width:105px}
-#cashTitle{font-size:10px;color:#f5c451}
-#cash{font-size:16px;font-weight:bold}
-#wanted{font-size:10px;color:#ffcc66;margin-top:3px}
-#mission{position:absolute;top:100px;right:10px;background:#101820dd;color:#fff;border-right:3px solid #f5c451;padding:9px 11px;border-radius:9px;font-size:11px;max-width:215px;line-height:1.8;pointer-events:none}
-#hint{position:absolute;bottom:158px;left:50%;transform:translateX(-50%);background:#101820dd;color:#fff;border-radius:10px;padding:7px 12px;font-size:10px;white-space:nowrap;pointer-events:none}
-#controls{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
-#stick{width:128px;height:128px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff55;position:relative;pointer-events:auto;touch-action:none;box-shadow:0 4px 15px #0005}
-#knob{position:absolute;width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#ffe08a,#d99b24);border:2px solid white;left:38px;top:38px;box-shadow:0 3px 12px #0008;pointer-events:none}
-#actions{display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:auto}
-.action{border:1px solid #ffffff66;background:#172b37ef;color:white;border-radius:50%;width:66px;height:66px;font-size:11px;font-weight:bold;touch-action:none;box-shadow:0 4px 12px #0006}
-.action.primary{background:#d99b24;color:#111;border-color:#ffe19a}
-#start{position:absolute;inset:0;background:linear-gradient(145deg,#101820f5,#172b37f5);display:flex;align-items:center;justify-content:center;z-index:5;color:white;padding:16px}
-.startbox{text-align:center;width:min(90%,390px);padding:26px 20px;border:1px solid #ffffff25;border-radius:22px;background:#172b37eF;box-shadow:0 20px 70px #0009}
-.startbox h1{font-size:28px;color:#f5c451;margin:0 0 7px}
-.startbox p{font-size:12px;color:#c5d0d5;line-height:2}
-.menuBtn{display:block;width:100%;background:#f5c451;color:#111;border:0;border-radius:12px;padding:14px 20px;font-size:15px;font-weight:bold;margin-top:10px}
-.menuBtn.secondary{background:#294454;color:white;border:1px solid #ffffff44}
-#loading{font-size:10px;color:#aab8bf;margin-top:12px}
-@media(min-width:800px){#stick{width:145px;height:145px}#knob{left:46px;top:46px}.action{width:74px;height:74px}}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:#101b27dd;border:1px solid #ffffff35;border-radius:12px;padding:10px;box-shadow:0 5px 20px #0007}
+#stats{position:absolute;top:10px;right:10px;font-size:12px;line-height:2}
+#stats b{color:#7df0c0}
+#wanted{color:#ffd35a;font-size:17px}
+#mission{position:absolute;top:10px;left:10px;width:220px;font-size:12px;line-height:1.8}
+#mission strong{color:#ffd35a}
+#buttons{position:absolute;top:160px;right:10px;display:grid;grid-template-columns:repeat(2,auto);gap:5px;pointer-events:auto}
+.small{background:#182c3d;color:white;border:1px solid #ffffff55;border-radius:8px;padding:8px;font-size:11px}
+#toast{position:absolute;top:110px;left:50%;transform:translateX(-50%);opacity:0;transition:.2s;white-space:nowrap;font-size:12px}
+#controls{position:absolute;bottom:15px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 15px;pointer-events:none}
+#stick{width:125px;height:125px;border-radius:50%;background:#203d50bb;border:2px solid #ffffff66;position:relative;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:45px;height:45px;border-radius:50%;background:#b9f4e4;border:2px solid white;left:38px;top:38px}
+#actions{display:grid;grid-template-columns:repeat(2,58px);gap:7px;pointer-events:auto}
+.act{height:48px;border-radius:12px;background:#19364c;color:white;border:1px solid #ffffff66;font-size:11px}
+#hint{position:absolute;bottom:150px;left:50%;transform:translateX(-50%);font-size:10px;text-shadow:0 2px 4px black;white-space:nowrap}
+#start,#modal{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#000b;padding:15px}
+#start{background:radial-gradient(circle,#304d5b,#080d12)}
+#startbox,#modalbox{width:min(450px,95vw);padding:24px;text-align:center}
+#start h1{font-size:35px;color:#ffd15c}
+#start p,#modal p{font-size:13px;line-height:2}
+#start button,.buy{background:#e8b44d;border:0;border-radius:9px;padding:12px 20px;font-weight:bold}
+#modal{display:none;z-index:7}
+#modalbox{text-align:right;max-height:85vh;overflow:auto}
+#modal h2{color:#ffd15c}
+#modal button{margin:4px}
+@media(min-width:850px){#controls{display:none}#hint{bottom:12px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="hud">
- <div class="panel">
-  <div id="brand">TEHRAN CRIME <span style="color:white">2.5D</span></div>
-  <div id="stats">
-   وضعیت: <span id="mode">پیاده</span><br>
-   سرعت: <span id="speed">۰</span><br>
-   جان: <span id="health">۱۲۰</span> | زره: <span id="armor">۶۰</span><br>
-   محدوده: آریاشهر
+ <div id="stats" class="panel">
+ ❤️ جان: <b id="hp">120</b><br>
+ 🛡 زره: <b id="armor">60</b><br>
+ 💵 پول: <b id="money">50000</b><br>
+ 🔫 سلاح: <b id="weapon">تپانچه</b><br>
+ 📦 مهمات: <b id="ammo">24/120</b><br>
+ <span id="wanted">☆☆☆☆☆</span>
+ </div>
+ <div id="mission" class="panel">
+ <strong>مأموریت</strong><br>
+ <span id="missionText">به نشان زرد برو.</span>
+ </div>
+ <div id="buttons">
+ <button class="small" onclick="showMap()">نقشه</button>
+ <button class="small" onclick="openShop()">فروشگاه</button>
+ <button class="small" onclick="changeWeather()">آب‌وهوا</button>
+ <button class="small" onclick="changeRadio()">رادیو</button>
+ <button class="small" onclick="saveGame()">ذخیره</button>
+ </div>
+ <div id="toast" class="panel"></div>
+ <div id="hint">WASD حرکت | E تعامل | Space شلیک | Q سلاح | Shift دویدن</div>
+ <div id="controls">
+  <div id="stick"><div id="nub"></div></div>
+  <div id="actions">
+   <button class="act" onclick="shoot()">شلیک</button>
+   <button class="act" onclick="keys.run=true">دویدن</button>
+   <button class="act" onclick="interact()">تعامل</button>
+   <button class="act" onclick="nextWeapon()">سلاح</button>
   </div>
- </div>
- <div class="panel" id="cashBox">
-  <div id="cashTitle">موجودی</div>
-  <div id="cash">۵۰٬۰۰۰</div>
-  <div id="wanted">تعقیب پلیس: ☆☆☆☆☆</div>
- </div>
-</div>
-<div id="mission">📍 مأموریت اول<br>در خیابان‌های آریاشهر حرکت کن و شهر را کشف کن.</div>
-<div id="hint">جوی‌استیک را به بالا بکش تا به جلو بروی</div>
-<div id="controls">
- <div id="stick"><div id="knob"></div></div>
- <div id="actions">
-  <button class="action primary" id="enter">سوار / پیاده</button>
-  <button class="action" id="run">دویدن</button>
  </div>
 </div>
 <div id="start">
- <div class="startbox">
-  <div style="font-size:42px">🌆</div>
-  <h1>TEHRAN CRIME</h1>
-  <div style="color:#f5c451;font-size:11px;letter-spacing:3px">2.5D OPEN WORLD</div>
-  <p>به آریاشهر خوش آمدی.<br>شهر بزرگ‌تر، خیابان‌های شبکه‌ای و دوربین با دید وسیع‌تر.<br>بازی قبلی جداگانه و دست‌نخورده باقی می‌ماند.</p>
-  <button class="menuBtn" id="play">شروع بازی</button>
-  <button class="menuBtn secondary" id="continue" style="display:none">ادامه بازی ذخیره‌شده</button>
-  <div id="loading">در حال آماده‌سازی شهر...</div>
+ <div id="startbox" class="panel">
+  <h1>GTA TEHRAN</h1>
+  <p>نسخه سه‌بعدی شهر تهران<br>جهان آزاد، ماشین، پلیس، سلاح و مأموریت<br>برای تجربه بهتر گوشی را افقی نگه دار.</p>
+  <button onclick="startGame()">ورود به شهر</button>
  </div>
 </div>
-
+<div id="modal">
+ <div id="modalbox" class="panel">
+  <h2 id="modalTitle"></h2>
+  <div id="modalContent"></div>
+  <button class="buy" onclick="closeModal()">بستن</button>
+ </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(()=>{
-"use strict";
-const game=document.getElementById("game");
+'use strict';
+const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bb7c1);
-scene.fog=new THREE.Fog(0x9bb7c1,105,285);
-const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,650);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+scene.background=new THREE.Color(0x9db8c1);
+scene.fog=new THREE.Fog(0x9db8c1,100,280);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,600);
+const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputEncoding=THREE.sRGBEncoding;
-game.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xdceeff,0x59604b,1.45));
-const sun=new THREE.DirectionalLight(0xffe0ae,1.8);
-sun.position.set(-35,65,30);
+document.getElementById('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceaff,0x59604a,1.25));
+const sun=new THREE.DirectionalLight(0xffedcf,1.35);
+sun.position.set(-70,100,50);
 sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
-sun.shadow.camera.left=-90;sun.shadow.camera.right=90;
-sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;
 scene.add(sun);
 
-const mat=(color,roughness=.9)=>new THREE.MeshStandardMaterial({color,roughness});
-const groundMat=mat(0x6d8767),roadMat=mat(0x30363b),sidewalkMat=mat(0xaaa79c);
-const whiteMat=mat(0xe9e5d7),yellowMat=mat(0xe9b83f),darkMat=mat(0x20262b);
-const glassMat=new THREE.MeshStandardMaterial({color:0x7ca9b9,metalness:.15,roughness:.25});
-const buildingMats=[0xbba994,0xc6bda8,0x9b9c91,0xd1c3aa,0x9faaa3,0xb7a08d].map(c=>mat(c));
-const boxGeo=new THREE.BoxGeometry(1,1,1);
-function box(parent,x,y,z,w,h,d,material,cast=true){
- const m=new THREE.Mesh(boxGeo,material);m.position.set(x,y,z);m.scale.set(w,h,d);
- m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;
+function material(color,rough=.85){return new THREE.MeshStandardMaterial({color,roughness:rough})}
+const mats={
+ grass:material(0x71866a),road:material(0x30363c),side:material(0xbab5a8),
+ line:material(0xe4d9a7),glass:material(0x344c5b,.3),
+ dark:material(0x202830),trunk:material(0x60432f),
+ leaves:[material(0x3c7049),material(0x548454),material(0x718b50)],
+ skin:material(0xd2a17b),pants:material(0x273b4d),
+ shirt:material(0x397d72),police:material(0x1d355d),
+ tire:material(0x151719),white:material(0xe5e8e5),
+ red:material(0xb33b32),yellow:material(0xf4c44f),
+ blue:material(0x315e86),lamp:material(0xffe6a1)
+};
+function cube(parent,x,y,z,w,h,d,m){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+ o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
 }
-const world=new THREE.Group();scene.add(world);
-box(world,0,-.55,0,300,1,300,groundMat,false);
+function cylinder(parent,x,y,z,r1,r2,h,m,n=10){
+ const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),m);
+ o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o;
+}
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(360,360),mats.grass);
+floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
 
-// خیابان‌بندی شبکه‌ای شهر
-for(let p=-130;p<=130;p+=26){
- box(world,p,.015,0,8,.08,300,roadMat,false);
- box(world,0,.015,p,300,.08,8,roadMat,false);
- box(world,p-5.2,.09,0,1.8,.18,300,sidewalkMat,false);
- box(world,p+5.2,.09,0,1.8,.18,300,sidewalkMat,false);
- box(world,0,.09,p-5.2,300,.18,1.8,sidewalkMat,false);
- box(world,0,.09,p+5.2,300,.18,1.8,sidewalkMat,false);
-}
-for(let p=-130;p<=130;p+=26){
- for(let q=-130;q<=130;q+=26){
-  for(let n=-2;n<=2;n++){
-   box(world,p+n*1.25,.075,q,.65,.025,.18,whiteMat,false);
-   box(world,p,.075,q+n*1.25,.18,.025,.65,whiteMat,false);
+const buildings=[],obstacles=[],cars=[],people=[],bullets=[],policeCars=[];
+function building(x,z,w,d,h,index){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const wall=[0xb9a58e,0x9dabb0,0xc3b9a5,0x8e9b9e,0xd0c3ad][index%5];
+ cube(g,0,h/2,0,w,h,d,material(wall));
+ cube(g,0,h+.12,0,w+.4,.24,d+.4,material(0x555b5c));
+ for(let y=2.2;y<h-1;y+=3){
+  for(let xx=-w/2+1.3;xx<w/2-.6;xx+=2.6){
+   cube(g,xx,y,-d/2-.04,1.05,1.35,.1,mats.glass);
+   cube(g,xx,y-.8,-d/2-.1,1.25,.12,.2,mats.dark);
+   cube(g,xx,y-.18,-d/2-.2,1.3,.08,.4,mats.side);
   }
  }
+ cube(g,0,1.1,-d/2-.1,1.5,2,.18,index%2?mats.dark:mats.red);
+ cube(g,w*.25,h+.6,d*.2,Math.max(1,w*.22),.9,Math.max(1,d*.2),mats.dark);
+ buildings.push({x,z,w,d,h});
+ obstacles.push({x,z,w:w+.8,d:d+.8});
 }
-
-// ساختمان‌ها
-const obstacles=[];
-let seed=23;
-function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
-function createBuilding(x,z,w,d,h,index){
- const group=new THREE.Group();group.position.set(x,0,z);world.add(group);
- box(group,0,h/2,0,w,h,d,buildingMats[index%buildingMats.length]);
- box(group,0,h+.1,0,w+.3,.25,d+.3,mat(0x77766d));
- const rows=Math.max(2,Math.floor(h/4.2)),cols=Math.max(2,Math.floor(w/3.2));
- const windowMat=new THREE.MeshStandardMaterial({color:index%4===0?0xc2d6d8:0x65818b,roughness:.3,metalness:.15});
- for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-  const px=-w/2+1+(c*(w-2)/cols),py=2+r*(h-3)/rows;
-  if(py>h-1)continue;
-  box(group,px,py,d/2+.012,.8,1.1,.04,windowMat,false);
-  box(group,px,py,-d/2-.012,.8,1.1,.04,windowMat,false);
-  box(group,w/2+.012,py,px,.04,1.1,.8,windowMat,false);
-  box(group,-w/2-.012,py,px,.04,1.1,.8,windowMat,false);
+function tree(x,z,s=1){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ cylinder(g,0,1.1,0,.22,.28,2.2,mats.trunk,8);
+ for(let i=0;i<3;i++){
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05-i*.12,1),mats.leaves[i]);
+  crown.position.y=2.3+i*.45;crown.scale.set(1.1,1.2,1);crown.castShadow=true;g.add(crown);
  }
- box(group,0,1.05,d/2+.04,1.2,2.1,.08,mat(0x514333),false);
- box(group,w*.25,h+.35,-d*.2,1.5,.5,1.1,mat(0x777f82));
- obstacles.push({x,z,rx:w/2+.8,rz:d/2+.8});
+ g.scale.setScalar(s);
 }
-let buildingIndex=0;
-for(let x=-117;x<=117;x+=26){
- for(let z=-117;z<=117;z+=26){
-  if(Math.abs(x)<19||Math.abs(z)<19)continue;
-  const w=12+rand()*4.5,d=12+rand()*4.5,h=8+rand()*20;
-  createBuilding(x+(rand()-.5)*1.5,z+(rand()-.5)*1.5,w,d,h,buildingIndex++);
- }
-}
-
-// درختان پارک‌های کوچک میان بلوک‌ها
-const treeMat=mat(0x315e3e),trunkMat=mat(0x70503a);
-function tree(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);world.add(g);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.1,7),trunkMat);
- trunk.position.y=1.05;trunk.castShadow=true;g.add(trunk);
- const leaves=new THREE.Mesh(new THREE.SphereGeometry(1.3,8,7),treeMat);
- leaves.position.y=2.55;leaves.scale.set(1,1.2,1);leaves.castShadow=true;g.add(leaves);
-}
-for(let x=-105;x<=105;x+=26)for(let z=-105;z<=105;z+=26){
- if(Math.abs(x)<20||Math.abs(z)<20)continue;
- if(rand()>.74)tree(x+(rand()-.5)*5,z+(rand()-.5)*5);
-}
-
-// چراغ‌های خیابان
-const poleMat=mat(0x41494b);
 function lamp(x,z){
- box(world,x,3.2,z,.17,6.4,.17,poleMat);
- box(world,x+.9,6.3,z,1.9,.15,.15,poleMat);
- box(world,x+1.65,6.05,z,.7,.25,.5,mat(0xffe9ad));
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ cylinder(g,0,2.5,0,.08,.12,5,mats.dark,8);
+ cube(g,.6,4.9,0,1.2,.12,.15,mats.dark);
+ cube(g,1.1,4.8,0,.45,.18,.4,mats.lamp);
 }
-for(let i=-130;i<=130;i+=52){lamp(i,10);lamp(i,-10);lamp(10,i);lamp(-10,i);}
-
-// شخصیت
-const player=new THREE.Group();scene.add(player);
-const skin=mat(0xd6a77c),shirt=mat(0x263e58),pants=mat(0x25282b);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.31,12,10),skin);
-head.position.y=1.65;head.castShadow=true;player.add(head);
-box(player,0,1.05,0,.65,.85,.36,shirt);
-box(player,-.19,.42,0,.22,.65,.25,pants);
-box(player,.19,.42,0,.22,.65,.25,pants);
-box(player,-.39,1.05,0,.19,.7,.2,skin);
-box(player,.39,1.05,0,.19,.7,.2,skin);
-player.position.set(0,0,0);
-
-// خودروها
-function makeCar(color){
- const car=new THREE.Group(),bodyMat=mat(color,.45);
- box(car,0,.72,0,2.2,.8,4.2,bodyMat);
- box(car,0,1.28,-.15,1.85,.75,2.1,bodyMat);
- box(car,0,1.31,-.15,1.88,.55,2.08,glassMat,false);
- box(car,-.95,.36,1.55,.16,.25,.55,mat(0xfff0b5),false);
- box(car,.95,.36,1.55,.16,.25,.55,mat(0xfff0b5),false);
- box(car,-.95,.36,-1.7,.16,.25,.4,mat(0xa52d20),false);
- box(car,.95,.36,-1.7,.16,.25,.4,mat(0xa52d20),false);
- const wheels=[];
- for(const x of [-1.12,1.12])for(const z of [-1.3,1.3]){
-  const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.23,12),darkMat);
-  w.rotation.z=Math.PI/2;w.position.set(x,.39,z);w.castShadow=true;car.add(w);wheels.push(w);
+for(let i=-5;i<=5;i++){
+ let p=i*28;
+ let v=new THREE.Mesh(new THREE.PlaneGeometry(12,340),mats.road);
+ v.rotation.x=-Math.PI/2;v.position.set(p,.01,0);scene.add(v);
+ let h=new THREE.Mesh(new THREE.PlaneGeometry(340,12),mats.road);
+ h.rotation.x=-Math.PI/2;h.position.set(0,.012,p);scene.add(h);
+ for(let s of [-1,1]){
+  const a=new THREE.Mesh(new THREE.BoxGeometry(.5,.25,340),mats.side);
+  a.position.set(p+s*6.25,.12,0);scene.add(a);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(340,.25,.5),mats.side);
+  b.position.set(0,.12,p+s*6.25);scene.add(b);
  }
- car.userData.wheels=wheels;return car;
+ for(let z=-160;z<160;z+=7)cube(scene,p,.03,z,.13,.025,3,mats.line);
+ for(let x=-160;x<160;x+=7)cube(scene,x,.03,p,3,.025,.13,mats.line);
 }
-const carColors=[0xc9a13e,0xeeeeee,0x24516b,0x8e3730,0xeeeecc,0x303b43];
-const cars=[];
-for(let i=0;i<carColors.length;i++){
- const c=makeCar(carColors[i]);
- c.position.set(i===0?4:-55+(i-1)*18,0,i===0?4:20);
- if(i>0)c.rotation.y=Math.PI/2;
- scene.add(c);cars.push(c);
+for(let ix=-5;ix<5;ix++)for(let iz=-5;iz<5;iz++){
+ const x=ix*28+14,z=iz*28+14;
+ const w=9+Math.abs(ix*3+iz*7)%5*1.7;
+ const d=9+Math.abs(ix*5-iz*2)%5*1.5;
+ const h=10+Math.abs(ix*9+iz*4)%6*3;
+ building(x-5,z-5,w,d,h,Math.abs(ix+iz));
+ building(x+6,z+5,w*.8,d*.85,h*.72,Math.abs(ix*2+iz));
+ tree(x-13,z+13,.9);tree(x+13,z-13,.85);
+ lamp(x+13,z+13);
 }
-let currentCar=null,driving=false,carSpeed=0;
 
-// وضعیت و ذخیره
-const state={money:50000,health:120,armor:60,wanted:0};
-const fa=v=>String(v).replace(/[0-9]/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
-function refreshHUD(){
- document.getElementById("health").textContent=fa(state.health);
- document.getElementById("armor").textContent=fa(state.armor);
- document.getElementById("cash").textContent=state.money.toLocaleString("fa-IR");
- document.getElementById("wanted").textContent="تعقیب پلیس: "+("★".repeat(state.wanted))+("☆".repeat(5-state.wanted));
+// شخصیت با اندام متحرک
+function makePerson(cop=false){
+ const root=new THREE.Group(),body=new THREE.Group();root.add(body);
+ cube(body,0,1.65,0,.72,.95,.4,cop?mats.police:mats.shirt);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),mats.skin);
+ head.position.y=2.35;body.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.275,10,8),mats.dark);
+ hair.scale.y=.48;hair.position.y=2.52;body.add(hair);
+ const arms=[],legs=[];
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.48,2.02,0);body.add(arm);
+  cylinder(arm,0,-.38,0,.13,.16,.78,mats.skin,8);arms.push(arm);
+  const leg=new THREE.Group();leg.position.set(side*.2,1.18,0);body.add(leg);
+  cylinder(leg,0,-.42,0,.17,.19,.85,mats.pants,8);
+  cube(leg,0,-.88,-.08,.27,.18,.42,mats.dark);legs.push(leg);
+ }
+ return {root,body,arms,legs,phase:Math.random()*6,cop};
 }
+const player=makePerson();scene.add(player.root);
+
+const state={
+ hp:120,armor:60,money:50000,wanted:0,weapon:0,
+ ammo:[24,90,8,5],reserve:[120,360,40,25],
+ vehicle:null,mission:0,kills:0,radio:0,weather:0
+};
+const weaponNames=['تپانچه','مسلسل','شاتگان','راکت‌انداز'];
+const damageValues=[35,12,65,150];
+const carColors=[0xc84b3e,0x356d9d,0xc5c5b9,0x353a40,0xb79a48,0x48765c];
+function makeCar(x,z,color,police=false,ai=false){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,.05,z);
+ cube(g,0,.58,0,2.25,.72,4.2,material(color,.55));
+ cube(g,0,1.12,-.15,1.72,.72,2.15,mats.glass);
+ for(const side of [-1,1])for(const zz of [-1.35,1.35]){
+  const wheel=cylinder(g,side*1.12,.42,zz,.42,.42,.25,mats.tire,12);
+  wheel.rotation.z=Math.PI/2;
+  const hub=cylinder(g,side*1.27,.42,zz,.19,.19,.26,mats.side,10);
+  hub.rotation.z=Math.PI/2;
+ }
+ for(const side of [-1,1]){
+  cube(g,side*.72,.68,2.12,.35,.22,.08,mats.lamp);
+  cube(g,side*.72,.68,-2.12,.35,.22,.08,mats.red);
+ }
+ if(police){
+  cube(g,0,1.58,-.15,1.1,.15,.45,mats.red);
+  cube(g,-.35,1.58,-.15,.35,.18,.5,mats.blue);
+ }
+ const c={group:g,angle:0,speed:0,ai,police,health:100};
+ cars.push(c);return c;
+}
+for(let i=0;i<24;i++){
+ const lane=i%2?1:-1;
+ const x=(Math.floor(i/2)-5)*28+lane*3;
+ const z=(Math.floor(i/2)*15-85);
+ const c=makeCar(x,z,carColors[i%6],false,true);
+ c.angle=i%2?Math.PI/2:0;c.group.rotation.y=c.angle;c.speed=2+(i%4)*.5;
+}
+makeCar(4,3,0x356b8b);
+function addPerson(x,z,cop=false){
+ const p=makePerson(cop);p.root.position.set(x,0,z);
+ p.dir=Math.random()*6.28;p.speed=1+Math.random();
+ p.timer=2+Math.random()*4;scene.add(p.root);people.push(p);return p;
+}
+for(let i=0;i<40;i++){
+ let x=(Math.random()-.5)*270,z=(Math.random()-.5)*270;
+ if(Math.abs(x%28)<7||Math.abs(z%28)<7)addPerson(x,z);
+}
+function updateHUD(){
+ $('hp').textContent=Math.round(state.hp);
+ $('armor').textContent=Math.round(state.armor);
+ $('money').textContent=state.money.toLocaleString('fa-IR');
+ $('weapon').textContent=weaponNames[state.weapon];
+ $('ammo').textContent=state.ammo[state.weapon]+'/'+state.reserve[state.weapon];
+ $('wanted').textContent='★'.repeat(state.wanted)+'☆'.repeat(5-state.wanted);
+}
+function toast(t){
+ $('toast').textContent=t;$('toast').style.opacity=1;
+ clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,2200);
+}
+const missions=[
+ {text:'به نشان زرد برو و بسته را تحویل بگیر.',reward:2500,type:'pickup'},
+ {text:'به نقطه سبز در شهر برو.',reward:5000,type:'drive'},
+ {text:'سه خلافکار را شکست بده.',reward:8000,type:'combat'}
+];
+const marker=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,.2,24),
+ new THREE.MeshStandardMaterial({color:0xffd34d,emissive:0x805000}));
+marker.position.set(38,.2,28);scene.add(marker);
+function updateMissionText(){$('missionText').textContent=missions[state.mission%3].text}
+updateMissionText();
+function completeMission(){
+ const m=missions[state.mission%3];
+ if(m.type==='combat'&&state.kills<3)return;
+ state.money+=m.reward;state.mission++;state.kills=0;
+ marker.position.set((Math.random()-.5)*180,.2,(Math.random()-.5)*180);
+ updateMissionText();updateHUD();toast('مأموریت انجام شد! پاداش '+m.reward+' تومان');
+}
+function openModal(title,html){
+ $('modalTitle').textContent=title;$('modalContent').innerHTML=html;$('modal').style.display='flex';
+}
+function closeModal(){$('modal').style.display='none'}
+function openShop(){
+ openModal('فروشگاه تهران',`
+ <p>موجودی: ${state.money.toLocaleString('fa-IR')} تومان</p>
+ <p>مهمات تپانچه — ۱۰۰۰ تومان</p><button class="buy" onclick="buy('ammo',0,1000,30)">خرید</button>
+ <p>مهمات مسلسل — ۱۸۰۰ تومان</p><button class="buy" onclick="buy('ammo',1,1800,90)">خرید</button>
+ <p>مهمات شاتگان — ۲۲۰۰ تومان</p><button class="buy" onclick="buy('ammo',2,2200,8)">خرید</button>
+ <p>مهمات راکت — ۵۰۰۰ تومان</p><button class="buy" onclick="buy('ammo',3,5000,5)">خرید</button>
+ <p>زره +۳۰ — ۳۰۰۰ تومان</p><button class="buy" onclick="buy('armor',0,3000,30)">خرید</button>
+ <p>درمان کامل — ۲۵۰۰ تومان</p><button class="buy" onclick="buy('hp',0,2500,120)">خرید</button>`);
+}
+window.buy=(type,index,cost,amount)=>{
+ if(state.money<cost){toast('پول کافی نداری');return}
+ state.money-=cost;
+ if(type==='ammo')state.reserve[index]+=amount;
+ if(type==='armor')state.armor=Math.min(100,state.armor+amount);
+ if(type==='hp')state.hp=Math.min(120,state.hp+amount);
+ updateHUD();toast('خرید انجام شد');
+};
+function showMap(){
+ openModal('نقشه شهر',`<p>موقعیت فعلی: X ${Math.round(player.root.position.x)} ، Z ${Math.round(player.root.position.z)}</p><p>نشان مأموریت در جهان با رنگ زرد یا سبز مشخص است. خیابان‌های اصلی در فواصل ۲۸ متری قرار دارند.</p>`);
+}
+function changeWeather(){
+ state.weather=(state.weather+1)%3;
+ if(state.weather===0){scene.background.set(0x9db8c1);scene.fog.color.set(0x9db8c1);sun.intensity=1.35;toast('هوای صاف')}
+ if(state.weather===1){scene.background.set(0x687783);scene.fog.color.set(0x687783);sun.intensity=.7;toast('هوای ابری')}
+ if(state.weather===2){scene.background.set(0x293d50);scene.fog.color.set(0x293d50);sun.intensity=.4;toast('هوای غروب')}
+}
+function changeRadio(){state.radio=(state.radio+1)%4;toast(['رادیو خاموش','رادیو پاپ','رادیو راک','رادیو سنتی'][state.radio])}
 function saveGame(){
- try{
-  localStorage.setItem("tehran_crime_25d_save",JSON.stringify({
-   player:{x:player.position.x,z:player.position.z,rotation:player.rotation.y},
-   cars:cars.map(c=>({x:c.position.x,z:c.position.z,rotation:c.rotation.y})),state
-  }));
- }catch(e){}
+ const d={x:player.root.position.x,z:player.root.position.z,angle:player.root.rotation.y,
+ hp:state.hp,armor:state.armor,money:state.money,wanted:state.wanted,
+ weapon:state.weapon,ammo:state.ammo,reserve:state.reserve,mission:state.mission,kills:state.kills};
+ localStorage.setItem('gta_tehran_save_v4',JSON.stringify(d));toast('بازی ذخیره شد');
 }
 function loadGame(){
- try{
-  const d=JSON.parse(localStorage.getItem("tehran_crime_25d_save")||"null");if(!d)return false;
-  if(d.player){player.position.set(d.player.x||0,0,d.player.z||0);player.rotation.y=d.player.rotation||0;}
-  if(Array.isArray(d.cars))d.cars.forEach((v,i)=>{if(cars[i]){cars[i].position.set(v.x||0,0,v.z||0);cars[i].rotation.y=v.rotation||0;}});
-  if(d.state)Object.assign(state,d.state);refreshHUD();return true;
- }catch(e){return false;}
+ try{const d=JSON.parse(localStorage.getItem('gta_tehran_save_v4'));if(!d)return;
+ player.root.position.set(d.x||0,0,d.z||0);player.root.rotation.y=d.angle||0;
+ Object.assign(state,d);state.vehicle=null;updateHUD();updateMissionText();
+ }catch(e){}
 }
-refreshHUD();
-if(localStorage.getItem("tehran_crime_25d_save"))document.getElementById("continue").style.display="block";
-
-// حرکت و برخورد
-let joyX=0,joyY=0,running=false,heading=0;
-const clock=new THREE.Clock();
-function blocked(x,z,r=.7){
- for(const o of obstacles)if(Math.abs(x-o.x)<o.rx+r&&Math.abs(z-o.z)<o.rz+r)return true;
+function shoot(){
+ if(state.vehicle)return;
+ if(state.ammo[state.weapon]<=0){toast('مهمات تمام شده است');return}
+ state.ammo[state.weapon]--;
+ const dir=new THREE.Vector3(0,0,1).applyQuaternion(player.root.quaternion);
+ const start=player.root.position.clone().add(new THREE.Vector3(0,1.5,0)).add(dir.clone().multiplyScalar(1));
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(state.weapon===3?.2:.08,8,8),material(0xffd17a));
+ mesh.position.copy(start);scene.add(mesh);
+ bullets.push({mesh,dir,life:1.5,damage:damageValues[state.weapon]});
+ updateHUD();
+}
+function nextWeapon(){state.weapon=(state.weapon+1)%4;updateHUD();toast(weaponNames[state.weapon])}
+function damagePlayer(n){
+ let shield=Math.min(state.armor,n*.65);state.armor-=shield;state.hp-=n-shield;
+ if(state.hp<=0){state.hp=120;state.armor=40;state.money=Math.max(0,state.money-3000);player.root.position.set(0,0,0);state.wanted=0;toast('به بیمارستان منتقل شدی')}
+ updateHUD();
+}
+function raiseWanted(){state.wanted=Math.min(5,state.wanted+1);updateHUD();toast('سطح تعقیب پلیس افزایش یافت')}
+function spawnPolice(){
+ if(policeCars.length>=state.wanted||state.wanted===0)return;
+ const a=Math.random()*Math.PI*2;
+ const c=makeCar(player.root.position.x+Math.cos(a)*38,player.root.position.z+Math.sin(a)*38,0x172b52,true,true);
+ policeCars.push(c);addPerson(c.group.position.x+2,c.group.position.z,true);
+}
+function nearestCar(){
+ let best=null,dist=5;
+ for(const c of cars){const d=c.group.position.distanceTo(player.root.position);if(d<dist){dist=d;best=c}}
+ return best;
+}
+function interact(){
+ if(state.vehicle){
+  const c=state.vehicle;state.vehicle=null;
+  player.root.visible=true;player.root.position.set(c.group.position.x+2,0,c.group.position.z);
+  toast('از خودرو پیاده شدی');return;
+ }
+ const c=nearestCar();
+ if(c){state.vehicle=c;player.root.visible=false;toast('سوار خودرو شدی');return}
+ const d=player.root.position.distanceTo(marker.position);
+ if(d<5){
+  const m=missions[state.mission%3];
+  if(m.type!=='combat')completeMission();else toast('سه دشمن را از بین ببر');return;
+ }
+ // چهار فضای داخلی
+ const places=[
+  {x:-28,z:14,name:'خانه ستی',desc:'خانه امن تو. اینجا می‌توانی استراحت کنی و ذخیره انجام دهی.'},
+  {x:28,z:-14,name:'اسلحه‌فروشی',desc:'برای خرید مهمات و تجهیزات وارد فروشگاه شو.'},
+  {x:14,z:28,name:'بوتیک',desc:'فروشگاه لباس و تغییر ظاهر شخصیت.'},
+  {x:-14,z:-28,name:'مخفیگاه',desc:'مخفیگاه خلافکاران؛ سطح تعقیب پلیس کاهش می‌یابد.'}
+ ];
+ let place=places.find(p=>Math.hypot(player.root.position.x-p.x,player.root.position.z-p.z)<7);
+ if(place){
+  if(place.name==='اسلحه‌فروشی')openShop();
+  else if(place.name==='خانه ستی')openModal(place.name,'<p>'+place.desc+'</p><button class="buy" onclick="saveGame()">ذخیره بازی</button>');
+  else if(place.name==='بوتیک'){state.money=Math.max(0,state.money-300);toast('لباس تازه خریدی؛ ۳۰۰ تومان پرداخت شد')}
+  else{state.wanted=0;policeCars.forEach(c=>c.group.visible=false);updateHUD();toast('در مخفیگاه پنهان شدی؛ تعقیب پلیس قطع شد')}
+  return;
+ }
+ openShop();
+}
+const keys={};window.keys=keys;
+addEventListener('keydown',e=>{
+ keys[e.key.toLowerCase()]=true;
+ if(e.key===' '){e.preventDefault();shoot()}
+ if(e.key.toLowerCase()==='e')interact();
+ if(e.key.toLowerCase()==='q')nextWeapon();
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+let joy={x:0,y:0};
+const stick=$('stick'),nub=$('nub');let pointer=null;
+function moveStick(e){
+ const r=stick.getBoundingClientRect();
+ let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+ const l=Math.hypot(dx,dy),max=40;
+ if(l>max){dx=dx/l*max;dy=dy/l*max}
+ joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`;
+}
+stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)moveStick(e)});
+function releaseStick(){pointer=null;joy={x:0,y:0};nub.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);
+document.querySelectorAll('.act').forEach((b,i)=>{
+ b.addEventListener('pointerdown',e=>{e.preventDefault();if(i===0)shoot();if(i===1)keys.run=true;if(i===2)interact();if(i===3)nextWeapon()});
+ b.addEventListener('pointerup',()=>keys.run=false);
+ b.addEventListener('pointercancel',()=>keys.run=false);
+});
+function blocked(x,z){
+ for(const o of obstacles)if(Math.abs(x-o.x)<o.w/2+1&&Math.abs(z-o.z)<o.d/2+1)return true;
  return false;
 }
-function moveObject(obj,dx,dz,r){
- const nx=obj.position.x+dx,nz=obj.position.z+dz;
- if(!blocked(nx,obj.position.z,r))obj.position.x=nx;
- if(!blocked(obj.position.x,nz,r))obj.position.z=nz;
- obj.position.x=THREE.MathUtils.clamp(obj.position.x,-146,146);
- obj.position.z=THREE.MathUtils.clamp(obj.position.z,-146,146);
-}
-function enterExit(){
- if(!driving){
-  let nearest=null,best=5;
-  for(const c of cars){const d=player.position.distanceTo(c.position);if(d<best){best=d;nearest=c;}}
-  if(nearest){
-   currentCar=nearest;driving=true;player.visible=false;
-   document.getElementById("mode").textContent="رانندگی";
-   document.getElementById("hint").textContent="جوی‌استیک: فرمان | بالا: گاز | پایین: ترمز";
-  }else document.getElementById("hint").textContent="برای سوار شدن به خودرو نزدیک شو";
- }else{
-  driving=false;player.visible=true;
-  const side=new THREE.Vector3(-2.6,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),currentCar.rotation.y);
-  player.position.copy(currentCar.position).add(side);
-  player.position.y=0;currentCar=null;carSpeed=0;
-  document.getElementById("mode").textContent="پیاده";
-  document.getElementById("hint").textContent="پیاده شدی";
- }
-}
-document.getElementById("enter").addEventListener("pointerdown",e=>{e.preventDefault();enterExit();});
-const runBtn=document.getElementById("run");
-runBtn.addEventListener("pointerdown",e=>{e.preventDefault();running=true;});
-["pointerup","pointerleave","pointercancel"].forEach(ev=>runBtn.addEventListener(ev,()=>running=false));
-
-// جوی‌استیک لمسی با محاسبه دقیق مرکز و محدودیت شعاع
-const stick=document.getElementById("stick"),knob=document.getElementById("knob");
-let activePointer=null;
-function joyStart(e){e.preventDefault();activePointer=e.pointerId;stick.setPointerCapture(activePointer);joyMove(e);}
-function joyMove(e){
- if(activePointer!==e.pointerId)return;
- const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
- let dx=e.clientX-cx,dy=e.clientY-cy;const max=r.width*.34,len=Math.hypot(dx,dy);
- if(len>max){dx=dx/len*max;dy=dy/len*max;}
- joyX=dx/max;joyY=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`;
-}
-function joyEnd(e){
- if(activePointer!==e.pointerId)return;activePointer=null;joyX=0;joyY=0;knob.style.transform="translate(0,0)";
-}
-stick.addEventListener("pointerdown",joyStart);
-stick.addEventListener("pointermove",joyMove);
-stick.addEventListener("pointerup",joyEnd);
-stick.addEventListener("pointercancel",joyEnd);
-stick.addEventListener("lostpointercapture",()=>{activePointer=null;joyX=0;joyY=0;knob.style.transform="translate(0,0)";});
-
-// کیبورد
-const keys={};
-addEventListener("keydown",e=>{
- keys[e.key.toLowerCase()]=true;
- if(e.key.toLowerCase()==="e")enterExit();
- if(e.key==="Shift")running=true;
-});
-addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;if(e.key==="Shift")running=false;});
-
+let last=performance.now(),time=0,autoSave=0;
 function update(dt){
- const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
- const ky=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
- // در این دوربین، محور افقی تصویر خلاف محور X جهان است
- let x=-(joyX+kx),y=-(joyY+ky);
- const len=Math.hypot(x,y);if(len>1){x/=len;y/=len;}
- if(driving&&currentCar){
-  const throttle=y,steer=x;
-  carSpeed+=(throttle*17-carSpeed*1.1)*dt;
-  carSpeed=THREE.MathUtils.clamp(carSpeed,-8,19);
-  currentCar.rotation.y+=steer*dt*(1.1+Math.abs(carSpeed)*.055)*Math.sign(carSpeed||1);
-  const dx=Math.sin(currentCar.rotation.y)*carSpeed*dt;
-  const dz=Math.cos(currentCar.rotation.y)*carSpeed*dt;
-  const before=currentCar.position.clone();moveObject(currentCar,dx,dz,1.5);
-  if(before.distanceTo(currentCar.position)<Math.abs(carSpeed*dt)*.3)carSpeed=0;
-  currentCar.userData.wheels.forEach(w=>w.rotation.x+=carSpeed*dt*2);
-  document.getElementById("speed").textContent=fa(Math.round(Math.abs(carSpeed)*5));
- }else{
-  const speed=running?8.5:4.7,dx=x*speed*dt,dz=y*speed*dt;
-  if(Math.abs(x)+Math.abs(y)>.05){
-   heading=Math.atan2(dx,dz);player.rotation.y=heading;moveObject(player,dx,dz,.55);
+ time+=dt;autoSave+=dt;
+ let ix=joy.x+(keys.d?1:0)-(keys.a?1:0);
+ let iy=joy.y+(keys.s?1:0)-(keys.w?1:0);
+ let mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}
+ if(state.vehicle){
+  const c=state.vehicle,steer=ix,throttle=-iy;
+  c.speed+=(throttle*17-c.speed*1.5)*dt;
+  c.speed=THREE.MathUtils.clamp(c.speed,-9,19);
+  c.angle-=steer*dt*(.9+Math.abs(c.speed)*.035);
+  c.group.rotation.y=c.angle;
+  c.group.position.x+=Math.sin(c.angle)*c.speed*dt;
+  c.group.position.z+=Math.cos(c.angle)*c.speed*dt;
+  for(const o of obstacles){
+   if(Math.abs(c.group.position.x-o.x)<o.w/2+1.5&&Math.abs(c.group.position.z-o.z)<o.d/2+2){
+    c.speed*=-.25;break;
+   }
   }
-  document.getElementById("speed").textContent=running?"دویدن":"۰";
+  player.root.position.copy(c.group.position);
+ }else{
+  const moving=mag>.08,speed=keys.run||keys.shift?8:4.7;
+  const dx=ix*speed*dt,dz=iy*speed*dt;
+  const nx=player.root.position.x+dx,nz=player.root.position.z+dz;
+  if(!blocked(nx,player.root.position.z))player.root.position.x=nx;
+  if(!blocked(player.root.position.x,nz))player.root.position.z=nz;
+  if(moving){
+   player.root.rotation.y=Math.atan2(dx,dz);
+   player.phase+=dt*(keys.run?13:8);
+   const swing=Math.sin(player.phase)*.65;
+   player.legs[0].rotation.x=swing;player.legs[1].rotation.x=-swing;
+   player.arms[0].rotation.x=-swing*.65;player.arms[1].rotation.x=swing*.65;
+   player.body.position.y=Math.abs(Math.sin(player.phase*2))*.035;
+  }else{
+   player.legs.forEach(l=>l.rotation.x*=.75);
+   player.arms.forEach(a=>a.rotation.x*=.75);
+   player.body.position.y=0;
+  }
+ }
+ // دوربین دنبال‌کننده
+ const focus=state.vehicle?state.vehicle.group.position:player.root.position;
+ const angle=state.vehicle?state.vehicle.angle:player.root.rotation.y;
+ const desired=new THREE.Vector3(focus.x-Math.sin(angle)*18,13,focus.z-Math.cos(angle)*18);
+ camera.position.lerp(desired,1-Math.pow(.001,dt));
+ camera.lookAt(focus.x,1.5,focus.z);
+ // عابران
+ for(const p of people){
+  p.timer-=dt;if(p.timer<=0){p.dir+=(Math.random()-.5)*2;p.timer=2+Math.random()*4}
+  const v=p.root.position;
+  const nx=v.x+Math.sin(p.dir)*p.speed*dt,nz=v.z+Math.cos(p.dir)*p.speed*dt;
+  if(!blocked(nx,nz)){v.x=nx;v.z=nz}
+  p.phase+=dt*7;
+  p.legs[0].rotation.x=Math.sin(p.phase)*.5;
+  p.legs[1].rotation.x=-Math.sin(p.phase)*.5;
+ }
+ // خودروهای در حال حرکت
+ for(const c of cars){
+  if(!c.ai||c.police||c===state.vehicle)continue;
+  c.group.position.x+=Math.sin(c.angle)*c.speed*dt;
+  c.group.position.z+=Math.cos(c.angle)*c.speed*dt;
+  if(Math.abs(c.group.position.x)>155)c.group.position.x=-c.group.position.x*.9;
+  if(Math.abs(c.group.position.z)>155)c.group.position.z=-c.group.position.z*.9;
+ }
+ // تعقیب پلیس
+ if(state.wanted>0){
+  if(Math.random()<dt*.2)spawnPolice();
+  for(const c of policeCars){
+   if(!c.group.visible)continue;
+   const dx=player.root.position.x-c.group.position.x;
+   const dz=player.root.position.z-c.group.position.z;
+   const d=Math.hypot(dx,dz);
+   c.angle=Math.atan2(dx,dz);c.group.rotation.y=c.angle;
+   c.group.position.x+=Math.sin(c.angle)*Math.min(9,3+state.wanted)*dt;
+   c.group.position.z+=Math.cos(c.angle)*Math.min(9,3+state.wanted)*dt;
+   if(d<4&&!state.vehicle)damagePlayer(6*dt);
+  }
+ }
+ // گلوله‌ها و برخورد با عابران
+ for(let i=bullets.length-1;i>=0;i--){
+  const b=bullets[i];b.life-=dt;b.mesh.position.addScaledVector(b.dir,35*dt);
+  let hit=false;
+  for(const p of people){
+   if(p.root.visible&&b.mesh.position.distanceTo(p.root.position.clone().add(new THREE.Vector3(0,1,0)))<1){
+    p.root.visible=false;state.kills++;raiseWanted();hit=true;
+    if(state.mission%3===2&&state.kills>=3)completeMission();
+    break;
+   }
+  }
+  if(b.life<=0||hit){scene.remove(b.mesh);bullets.splice(i,1)}
+ }
+ marker.rotation.y+=dt;marker.position.y=.2+Math.sin(time*2)*.12;
+ if(state.mission%3===1&&player.root.position.distanceTo(marker.position)<4)completeMission();
+ if(autoSave>20){autoSave=0;saveSilent()}
+ if(state.wanted>0&&Math.floor(time/35)!==Math.floor((time-dt)/35)){
+  state.wanted=Math.max(0,state.wanted-1);updateHUD();
  }
 }
-function updateCamera(dt){
- const target=driving&&currentCar?currentCar:player;
- const direction=new THREE.Vector3(Math.sin(target.rotation.y),0,Math.cos(target.rotation.y));
- const desired=target.position.clone().add(direction.clone().multiplyScalar(-19));
- desired.y+=16;desired.x+=6;
- camera.position.lerp(desired,1-Math.pow(.001,dt));
- const look=target.position.clone();look.y+=.8;camera.lookAt(look);
+function saveSilent(){
+ const d={x:player.root.position.x,z:player.root.position.z,angle:player.root.rotation.y,
+ hp:state.hp,armor:state.armor,money:state.money,wanted:state.wanted,
+ weapon:state.weapon,ammo:state.ammo,reserve:state.reserve,mission:state.mission,kills:state.kills};
+ localStorage.setItem('gta_tehran_save_v4',JSON.stringify(d));
 }
-function animate(){
+function animate(now){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
- update(dt);updateCamera(dt);renderer.render(scene,camera);
+ const dt=Math.min(.04,(now-last)/1000);last=now;
+ update(dt);renderer.render(scene,camera);
 }
-camera.position.set(0,17,-20);camera.lookAt(0,0,0);animate();
-
-document.getElementById("play").addEventListener("click",()=>{
- document.getElementById("start").style.display="none";saveGame();
-});
-document.getElementById("continue").addEventListener("click",()=>{
- if(loadGame())document.getElementById("start").style.display="none";
-});
-setInterval(saveGame,5000);
-addEventListener("beforeunload",saveGame);
-addEventListener("resize",()=>{
+addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+ renderer.setSize(innerWidth,innerHeight);
 });
-document.getElementById("loading").textContent="شهر آماده است";
+function startGame(){
+ $('start').style.display='none';loadGame();
+ requestAnimationFrame(animate);
+ toast('به تهران خوش آمدی! برای شروع به نشان مأموریت برو.');
+}
+window.startGame=startGame;window.interact=interact;window.shoot=shoot;
+window.nextWeapon=nextWeapon;window.openShop=openShop;
+window.showMap=showMap;window.changeWeather=changeWeather;
+window.changeRadio=changeRadio;window.saveGame=saveGame;
+window.closeModal=closeModal;
+updateHUD();
 })();
 </script>
 </body>

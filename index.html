@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -62,6 +61,34 @@
     }
     .glow-amber {
       animation: pulseGlow 2s infinite;
+    }
+    /* Standalone / Fullscreen PWA layout & safe-area support */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+    }
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      min-height: 100%;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.is-standalone {
+      background-color: #100d14;
+    }
+    #hudLayer {
+      padding-top: var(--sat);
+      padding-right: var(--sar);
+      padding-bottom: var(--sab);
+      padding-left: var(--sal);
+    }
+    .pwa-install-banner {
+      background: linear-gradient(135deg, rgba(24, 24, 27, 0.96), rgba(39, 24, 10, 0.96));
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
     }
   </style>
 </head>
@@ -281,12 +308,29 @@
         دنیای باز پیکسل‌آرت در ۵ محله آریاشهر، ۶ خودروی ایرانی، درگیری‌های خیابانی، رادیو، خرید سلاح و لباس و دورهمی خونه ستی اینا
       </p>
 
+      <div id="pwaInstallBox" class="pwa-install-banner rounded-2xl p-3 mb-4 text-right hidden">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex-1">
+            <div class="text-xs font-black text-amber-300">نصب به صورت اپلیکیشن مستقل (PWA)</div>
+            <p id="pwaInstallHint" class="text-[11px] text-slate-300 mt-0.5 leading-snug">
+              روی صفحه اصلی گوشی نصب کن تا بدون نوار آدرس و تمام‌صفحه اجرا شود.
+            </p>
+          </div>
+          <button id="btnInstallPwa" type="button" class="touch-btn px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shrink-0 hidden">
+            نصب برنامه
+          </button>
+        </div>
+      </div>
+
       <div class="flex flex-col gap-3">
         <button id="btnNewGame" type="button" class="touch-btn glow-amber w-full py-3.5 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-600 text-slate-950 font-black text-base shadow-lg">
           شروع بازی
         </button>
         <button id="btnContinueGame" type="button" class="touch-btn w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-extrabold text-sm hidden">
           ادامه بازی در آریاشهر
+        </button>
+        <button id="btnFullscreenToggle" type="button" class="touch-btn w-full py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-amber-500/35 text-amber-300 font-extrabold text-xs">
+          حالت تمام‌صفحه مرورگر
         </button>
       </div>
 
@@ -302,8 +346,12 @@
     'use strict';
 
     // =========================================================================
-    // 0. INLINE SVG ICON, PWA MANIFEST & SERVICE WORKER
+    // 0. PWA MANIFEST, PNG/SVG ICONS, SERVICE WORKER, INSTALL & FULLSCREEN
     // =========================================================================
+    const PWA_PNG_192 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAADB0lEQVR42u3aMQrCMBSA4U6CiLiITjq51Cu49k7exqs4egZP4SBOgjo4WyiY9jX5hn9/TfIVWlJdj5O3VGqVRRAAEgASABIAEgASABIAEgASABIAUsEA6s1SChsAAgAAAQCAAABAAAAgAAAQAAAIAAAEAAACAAABAIAAAOB53hUVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAdB1oWx9CBUA7gLHsFwAAAAAAAAAAkHRBh/rGGGpOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABItaNeDAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC4DAdAfi8sAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMBlOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMgpAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAkCIEgAAAQAAAIAAAEAAACAAAvj1OM7UEAAAAAAAAAAAAAAAAAAAAAAAAAFAmgNf9Mup+PdetaToFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0/kqVAC0F22/AAAAAAAAAAAAAAAAAAAAAAAAAAD6AVBaAAAAAAAAAAAAAAAAAAAAAAAAAAB5A1is938p9QFNPScAAAAAAAAAAAAAAAAAAAAAAAAAQD8AhvrNVxqAaOsPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQPD77uYHAADzAwCA+QEIeBlO4woAAQCAAABAAAAgAAAQAAAIAAAEAAACAAABAIAAAEAAACAAABAAAAgAAAQAAAIAAAHQJwCpzwAQAAAIAAAEAAACAAABAIAAAEAAACAAABAAAAgAAASAVGYACAAJAAkACQAJAAkACQAJAAkACQApoz717tnRc+iPbgAAAABJRU5ErkJggg==';
+    const PWA_PNG_512 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAQqUlEQVR42u3Xsa3CQBBFUUdICCESZCKISEwLpO6JbmiFkBqoggARIQFFWPbueE5wG/jLPJ/fPC6LnyRJylXjjyBJEgBIkiQAkCRJACBJkgBAkiQBgCRJAgBJkgQAkiQJACRJEgBIkiQAkCRJACBJkgBAkiQBgCRJAgBJkgQAkiQJACRJEgBIkgQAkiQJACRJEgBIkiQAkCRJACBJkgBAkiQBgCRJAgBJkgQAkiQJACRJEgBIkiQAkCRJACBJkgICoNtvJUlKFwD4EUiSAAAAJEkCAACQJAkAAECSJAAAAEmSAAAAJEkCAACQJAkAAECSJAAAAEmSAAAAJEkCAACQJAkAAECSJAAAAEmSAAAAJEkCAACQJAkAAECSJAAAAEmSAAAAJEkAAACSJAEAAEiSBAAAIEkSAACAJEkAAACSJAEAAEiSBAAAIEkSAACAJEkAAACSJAEAAEiSBAAAIEkSAACAJEkAAACSJAEAAGjaPrejVCw3KAAAAAGAAEACAAAQAAgAJAAAAAGAAEACAAAQAAgAJADwIxAACAAEAAAgAYAAQAAAABIACAAEAAAgAYAAQAAAAAIAHyEBgAAAAAQAEgAIAABAACABgAAAAAQAEgAIAABAACABgAAAAAQAEgAIAABAACABgAAAAAQAEgAIAABAACABgAAAAAQAAgAJAABAACAAkAAAAAQAAgAJAABAACAAkAAAAAQAAgABAABIACAAEAAAgAQAAgABAABIACAAEAAAgAQAAgABAAAIACQAEAAAgABAAgABAAAIACQAEAAAgABAAgABAAAIACQAEADkAsChO6tgAKDMALABsfcHAABAACAAsD8AAAAAIAAQANgfAAAAABAACADsDwAAAAAIAAQA9gcAAAAAHCAACAAEAAAAAA4QAAQAAgAAAAAHCAACAAEAAACAA1RtAPIG9sf+AAAACAAAQPbH/gAAAAgAAED2x/4AAAAIAABA9sf+AAAACAAAQPYHAADAATpAAQAACAAAwAE6QAEAAAgAAMABOkABAAAIAADAATpAAQAACAAAwAE6QAAAAAAQAACAA3SAAAAAACAAAAAH6AABAAAAQAAAAA7QAQIAAACAAAAAHKADBAAAsD/2BwAAQAAAAABgf+wPAACAAAAAAMD+2B8AAAABAAAAgP2xPwAAAAIAAAAA+2N/AAAABAAAIPtjfwAAAAQAACD7Y38AAAAEAAAg+2N/AAAABAAAIPtjfwDAATpAAQAACAAAwAE6QAEAAAgAAGD+B1h6wAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALwBAAAAAAAAAAAAAAgAAAAAAAAAAAAABAAAAAAAAAAAAAACAAAAAAAAAAAAAAEAAAAAAACAAAAABAAAAAAAIAAAAAEAAAAAAAgAAEAAAAAAAAACAAAQAAAAAAAAAAAAAAgAAAAAAAAAAAAABAAAAAAAAAAAAAACAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAEAAAAAAAAAAAAAAIAAAAAAAAAAAAAAQAAAAAAAAAAgAAEAAAAAAAAACAAAQAAAAAACAAAAABAAAAAAAIAAAAAEAAAAAAAAAAACAAAAAAAAAAAAAAEAAAAAO0AECAAAAgH9AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAACAAAAAAAAAAAAAAEAAAAAAAAAAACAAAAAAAAAAAAAAEAAAAACAAAAAAAQAACAAAAAAAAABAAAIAAAAAAAAAEAAAgAAAAAAAAAfAQAAAAAAAAAAAAAQAAAAAAAAAAAAAAgAAAAAAAAAAAAABAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAIAAAAAAAAAAAAAAQAAAAAAAAAAAIAAAAAAAAAAAAAAQAAAAAIAAAAAABAAAIAAAAAAAAAEAAAgAAAAAAAAAQAACAAAAAAAQAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAQAAAAAAAAAAAIAAAAAAAAAAAAAAQAAAAAIAAHCADhAAAAAABAAA4AAdIAAAAAAIAADAATpAAAAAABAAAIADdIAAAAAAIAAAAEcAAAAAAPbH/gAAAAgAAAAA7I/9AQAAEAAAAADYH/sDAAAgAAAAALA/9gcAAEAAAACyP/YHAABAAAAAsj/2BwAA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';
+    let deferredInstallPrompt = null;
+
     function createInlineSvgIconDataUrl() {
       const svg = `
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
@@ -333,59 +381,224 @@
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
+    function isRunningStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.navigator.standalone === true;
+    }
+
+    function updatePwaUiState() {
+      const standalone = isRunningStandalone();
+      document.body.classList.toggle('is-standalone', standalone);
+
+      const box = document.getElementById('pwaInstallBox');
+      const btnInstall = document.getElementById('btnInstallPwa');
+      const hint = document.getElementById('pwaInstallHint');
+      const btnFs = document.getElementById('btnFullscreenToggle');
+
+      if (box) {
+        if (standalone) {
+          box.classList.add('hidden');
+        } else if (deferredInstallPrompt) {
+          box.classList.remove('hidden');
+          if (btnInstall) btnInstall.classList.remove('hidden');
+          if (hint) hint.textContent = 'برای اجرای بدون نوار آدرس و شبیه بازی نصب‌شده، روی «نصب برنامه» بزن.';
+        } else {
+          const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+          box.classList.remove('hidden');
+          if (btnInstall) btnInstall.classList.add('hidden');
+          if (hint) {
+            hint.textContent = isIos
+              ? 'در سافاری/مرورگر دکمه Share و سپس Add to Home Screen را بزن تا تمام‌صفحه اجرا شود.'
+              : 'در منوی سه‌نقطه گوگل کروم گزینه «Install app» یا «Add to Home screen» را بزن.';
+          }
+        }
+      }
+
+      if (btnFs) {
+        const inFs = !!document.fullscreenElement || !!document.webkitFullscreenElement;
+        btnFs.textContent = standalone
+          ? 'حالت مستقل (Standalone) فعال است'
+          : (inFs ? 'خروج از تمام‌صفحه' : 'حالت تمام‌صفحه مرورگر');
+      }
+    }
+
+    async function requestFullscreenSafe() {
+      try {
+        const el = document.documentElement;
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else if (el.requestFullscreen) {
+          await el.requestFullscreen({ navigationUI: 'hide' }).catch(() => el.requestFullscreen());
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('portrait').catch(() => {});
+        }
+      } catch (err) {}
+      setTimeout(() => {
+        updatePwaUiState();
+        resizeCanvases();
+      }, 120);
+    }
+
     function setupPWAManifestAndIcon() {
       try {
         const svgIconUrl = createInlineSvgIconDataUrl();
-        if (!svgIconUrl) return;
 
-        const setLink = (rel, href, sizes = null) => {
-          let link = document.querySelector(`link[rel="${rel}"]${sizes ? `[sizes="${sizes}"]` : ''}`);
+        const upsertLink = (rel, href, sizes = null, type = null) => {
+          const selector = sizes ? `link[rel="${rel}"][sizes="${sizes}"]` : `link[rel="${rel}"]`;
+          let link = document.querySelector(selector);
           if (!link) {
             link = document.createElement('link');
             link.rel = rel;
             if (sizes) link.sizes = sizes;
             document.head.appendChild(link);
           }
+          if (type) link.type = type;
           link.href = href;
         };
 
-        setLink('icon', svgIconUrl, 'any');
-        setLink('apple-touch-icon', svgIconUrl, 'any');
+        upsertLink('icon', PWA_PNG_192, '192x192', 'image/png');
+        upsertLink('icon', PWA_PNG_512, '512x512', 'image/png');
+        upsertLink('icon', svgIconUrl, 'any', 'image/svg+xml');
+        upsertLink('apple-touch-icon', PWA_PNG_192, '192x192', 'image/png');
 
+        const startUrl = window.location.href.split('#')[0];
         const manifestObj = {
+          id: 'tehran-crime-aryashahr-v01',
           name: 'TEHRAN CRIME — آریاشهر',
           short_name: 'TEHRAN CRIME',
-          start_url: './',
+          description: 'دنیای باز پیکسل‌آرت در ۵ محله آریاشهر با خودروهای ایرانی، مأموریت و رادیو',
+          start_url: startUrl,
           scope: './',
           display: 'standalone',
+          display_override: ['standalone', 'fullscreen'],
           orientation: 'portrait',
           background_color: '#100d14',
           theme_color: '#d97706',
           dir: 'rtl',
           lang: 'fa',
+          categories: ['games', 'entertainment'],
           icons: [
+            { src: PWA_PNG_192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: PWA_PNG_512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: PWA_PNG_512, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
             { src: svgIconUrl, sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }
           ]
         };
 
         const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-        setLink('manifest', manifestUrl);
+        upsertLink('manifest', manifestUrl, null, 'application/manifest+json');
 
         if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
           const swCode = `
-            const CACHE_NAME = 'tehran-crime-v01';
-            self.addEventListener('install', (e) => {
-              e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./'])).catch(() => {}));
-              self.skipWaiting();
+            const CACHE_NAME = 'tehran-crime-pwa-v01';
+            const PRECACHE_URLS = [self.registration.scope];
+
+            self.addEventListener('install', (event) => {
+              event.waitUntil(
+                caches.open(CACHE_NAME)
+                  .then((cache) => cache.addAll(PRECACHE_URLS).catch(() => {}))
+                  .then(() => self.skipWaiting())
+              );
             });
-            self.addEventListener('fetch', (e) => {
-              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(
+                caches.keys().then((keys) => Promise.all(
+                  keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+                )).then(() => self.clients.claim())
+              );
+            });
+
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              const url = new URL(event.request.url);
+              if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+              if (event.request.mode === 'navigate') {
+                event.respondWith(
+                  fetch(event.request)
+                    .then((res) => {
+                      const copy = res.clone();
+                      caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+                      return res;
+                    })
+                    .catch(() => caches.match(event.request).then((cached) => cached || caches.match(self.registration.scope)))
+                );
+                return;
+              }
+
+              event.respondWith(
+                caches.match(event.request).then((cached) => {
+                  const networkFetch = fetch(event.request)
+                    .then((res) => {
+                      if (res && res.ok) {
+                        const copy = res.clone();
+                        caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+                      }
+                      return res;
+                    })
+                    .catch(() => cached);
+                  return cached || networkFetch;
+                })
+              );
             });
           `;
           const swBlob = new Blob([swCode], { type: 'application/javascript' });
           const swUrl = URL.createObjectURL(swBlob);
           navigator.serviceWorker.register(swUrl).catch(() => {});
         }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          updatePwaUiState();
+        });
+
+        window.addEventListener('appinstalled', () => {
+          deferredInstallPrompt = null;
+          updatePwaUiState();
+          showToast('TEHRAN CRIME روی گوشی نصب شد!', 2400);
+        });
+
+        const mmStandalone = window.matchMedia('(display-mode: standalone)');
+        if (mmStandalone && mmStandalone.addEventListener) {
+          mmStandalone.addEventListener('change', () => {
+            updatePwaUiState();
+            resizeCanvases();
+          });
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+          updatePwaUiState();
+          resizeCanvases();
+        });
+
+        const installBtn = document.getElementById('btnInstallPwa');
+        if (installBtn) {
+          installBtn.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+            deferredInstallPrompt = null;
+            updatePwaUiState();
+            if (choice && choice.outcome === 'accepted') {
+              showToast('در حال نصب برنامه...', 1800);
+            }
+          });
+        }
+
+        const fsBtn = document.getElementById('btnFullscreenToggle');
+        if (fsBtn) {
+          fsBtn.addEventListener('click', () => {
+            requestFullscreenSafe();
+          });
+        }
+
+        updatePwaUiState();
       } catch (err) {}
     }
 
@@ -4231,6 +4444,7 @@
       try { resizeCanvases(); } catch (err) {}
       try { setupControls(); } catch (err) {}
       try { refreshMenuButtons(); } catch (err) {}
+      try { updatePwaUiState(); } catch (err) {}
 
       const newBtn = document.getElementById('btnNewGame');
       if (newBtn) {
@@ -4260,4 +4474,3 @@
   </script>
 </body>
 </html>
-```

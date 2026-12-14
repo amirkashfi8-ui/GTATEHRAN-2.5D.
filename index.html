@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -9,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TEHRAN CRIME" />
-  <title>TEHRAN CRIME (نسخه ارتقایافته — آریاشهر)</title>
+  <title>TEHRAN CRIME (نسخه ۰.۱ — آریاشهر)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
   <style>
@@ -272,13 +271,13 @@
   <div id="mainMenu" class="fixed inset-0 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 z-40 flex items-center justify-center p-4">
     <div class="pixel-panel rounded-3xl max-w-md w-full p-6 sm:p-8 text-center border-2 border-amber-500/40 relative overflow-hidden">
       <div class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold mb-3">
-        نسخه ارتقایافته — آریاشهر
+        نسخه ۰.۱ — آریاشهر
       </div>
       <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white mb-1">
         TEHRAN <span class="text-amber-400">CRIME</span>
       </h1>
       <p class="text-xs sm:text-sm text-slate-300 mb-6 leading-relaxed">
-        دنیای باز پیکسل‌آرت در نقشه بزرگ‌تر ۸۰×۸۰، پنج منطقه آریاشهر، ترافیک و شهروندان هوشمندتر، ۶ خودروی ایرانی، مأموریت و درگیری خیابانی
+        دنیای باز پیکسل‌آرت در ۵ محله آریاشهر، ۶ خودروی ایرانی، درگیری‌های خیابانی، رادیو، خرید سلاح و لباس و دورهمی خونه ستی اینا
       </p>
 
       <div class="flex flex-col gap-3">
@@ -708,8 +707,8 @@
     // 2. WEAPONS, OUTFITS & 6 IRANIAN VEHICLES
     // =========================================================================
     const TILE_SIZE = 64;
-    const MAP_COLS = 80;
-    const MAP_ROWS = 80;
+    const MAP_COLS = 64;
+    const MAP_ROWS = 64;
     const WORLD_W = MAP_COLS * TILE_SIZE;
     const WORLD_H = MAP_ROWS * TILE_SIZE;
     const PIXEL_STEP = 2;
@@ -824,8 +823,8 @@
       ];
 
       let signIdx = 0;
-      for (let br = 0; br < 10; br++) {
-        for (let bc = 0; bc < 10; bc++) {
+      for (let br = 0; br < 8; br++) {
+        for (let bc = 0; bc < 8; bc++) {
           if (br === 3 && bc === 3) continue;
           if (br === 2 && bc === 3) continue;
           if (br === 3 && bc === 2) continue;
@@ -1525,7 +1524,8 @@
         alpha: 0.78
       });
 
-      for (let i = 0; i < 36; i++) {
+      particles.push({ x: car.x, y: car.y, vx: 0, vy: 0, size: 12, color: '#fde68a', kind: 'shockwave', life: 0.42, maxLife: 0.42 });
+      for (let i = 0; i < 28; i++) {
         const ang = Math.random() * Math.PI * 2;
         const spd = randRange(35, 190);
         particles.push({
@@ -1584,6 +1584,7 @@
       decals: [],
       pickups: [],
       rainDrops: [],
+      fxAmbientTimer: 0,
       encounterCooldown: 3.5,
       camera: { x: 30 * TILE_SIZE, y: 24 * TILE_SIZE, shake: 0 }
     };
@@ -1740,7 +1741,7 @@
         }));
       }
 
-      for (let i = 0; i < 64; i++) {
+      for (let i = 0; i < 48; i++) {
         const spot = findRoadSpot(mapData.grid, startX, startY, 140);
         state.peds.push(new PedEntity(spot.x, spot.y, (i % 4 === 0) ? 'gang' : 'civilian'));
       }
@@ -2596,13 +2597,13 @@
       if (state.encounterCooldown <= 0) {
         state.encounterCooldown = randRange(12, 19);
         const activePeds = state.peds.filter((p) => !p.dead).length;
-        if (activePeds < 82) {
+        if (activePeds < 54) {
           spawnStreetEncounter();
         }
       }
 
       const aliveCivs = state.peds.filter((p) => !p.dead && p.role === 'civilian').length;
-      if (aliveCivs < 34 && state.player) {
+      if (aliveCivs < 24 && state.player) {
         const spot = findRoadSpot(mapData.grid, state.player.x, state.player.y, 280);
         state.peds.push(new PedEntity(spot.x, spot.y, 'civilian'));
       }
@@ -2864,38 +2865,18 @@
           if (isPointWalkable(mapData.grid, p.x, ny, 10)) p.y = ny;
           p.walkPhase += dt * 10.5;
         } else {
-          // Civilian awareness: notice nearby moving cars and step away instead of
-          // blindly walking into traffic. This is additive to the original AI.
-          let nearestCar = null;
-          let nearestCarDist = 118;
-          if (p.role === 'civilian') {
-            for (const car of state.vehicles) {
-              if (car.exploded) continue;
-              const carSpeed = Math.hypot(car.vx || 0, car.vy || 0);
-              if (carSpeed < 28) continue;
-              const cd = dist(p.x, p.y, car.x, car.y);
-              if (cd < nearestCarDist) { nearestCarDist = cd; nearestCar = car; }
-            }
+          p.aiTimer -= dt;
+          if (p.aiTimer <= 0) {
+            p.aiTimer = randRange(1.2, 3.2);
+            p.targetAngle = Math.random() * Math.PI * 2;
           }
-          if (nearestCar) {
-            const away = Math.atan2(p.y - nearestCar.y, p.x - nearestCar.x);
-            p.targetAngle = normalizeAngle(away + (Math.random() - 0.5) * 0.42);
-            p.aiTimer = 0.35;
-          } else {
-            p.aiTimer -= dt;
-            if (p.aiTimer <= 0) {
-              p.aiTimer = randRange(1.2, 3.2);
-              p.targetAngle = Math.random() * Math.PI * 2;
-            }
-          }
-          p.angle = normalizeAngle(p.angle + normalizeAngle(p.targetAngle - p.angle) * Math.min(1, dt * 4.8));
-          const walkSpeed = nearestCar ? 104 : (p.role === 'civilian' ? 50 : 44);
-          const nx = p.x + Math.cos(p.angle) * walkSpeed * dt;
-          const ny = p.y + Math.sin(p.angle) * walkSpeed * dt;
+          p.angle = normalizeAngle(p.angle + normalizeAngle(p.targetAngle - p.angle) * Math.min(1, dt * 4));
+          const nx = p.x + Math.cos(p.angle) * 44 * dt;
+          const ny = p.y + Math.sin(p.angle) * 44 * dt;
           if (isPointWalkable(mapData.grid, nx, ny, 10)) {
             p.x = nx;
             p.y = ny;
-            p.walkPhase += dt * (nearestCar ? 9.5 : 4.8);
+            p.walkPhase += dt * 4.5;
           } else {
             p.targetAngle = Math.random() * Math.PI * 2;
           }
@@ -2961,6 +2942,7 @@
         if (remove) state.bullets.splice(i, 1);
       }
 
+      if (state.particles.length > 560) state.particles.splice(0, state.particles.length - 560);
       for (let i = state.particles.length - 1; i >= 0; i--) {
         const pt = state.particles[i];
         pt.life -= dt;
@@ -3025,6 +3007,38 @@
             r.x = Math.random() * (window.innerWidth + 140);
             r.y = -20;
           }
+        }
+      }
+
+      // Extra mobile-friendly atmosphere: tire dust, wet-road spray and footstep puffs.
+      state.fxAmbientTimer -= dt;
+      if (state.fxAmbientTimer <= 0) {
+        state.fxAmbientTimer = 0.075;
+        if (state.playerCar && !state.playerCar.exploded) {
+          const speed = Math.abs(state.playerCar.forwardSpeed());
+          if (speed > 72) {
+            const back = state.playerCar.angle + Math.PI;
+            const spread = randRange(-0.55, 0.55);
+            const wet = state.weather === 'rain';
+            state.particles.push({
+              x: state.playerCar.x + Math.cos(back + spread) * (state.playerCar.length * 0.38),
+              y: state.playerCar.y + Math.sin(back + spread) * (state.playerCar.length * 0.38),
+              vx: Math.cos(back + spread) * randRange(18, 42) - state.playerCar.vx * 0.12,
+              vy: Math.sin(back + spread) * randRange(18, 42) - state.playerCar.vy * 0.12,
+              size: wet ? randRange(2, 4) : randRange(3, 6),
+              color: wet ? '#bae6fd' : '#a8a29e',
+              kind: wet ? 'spray' : 'dust',
+              life: wet ? 0.22 : 0.42,
+              maxLife: wet ? 0.22 : 0.42
+            });
+          }
+        } else if (state.player && !state.player.dead && !state.playerCar && input.sprintHeld && (Math.abs(input.joyX) + Math.abs(input.joyY) > 0.4)) {
+          state.particles.push({
+            x: state.player.x - Math.cos(state.player.angle) * 7,
+            y: state.player.y - Math.sin(state.player.angle) * 7,
+            vx: randRange(-12, 12), vy: randRange(-12, 12),
+            size: randRange(2, 4), color: '#a8a29e', kind: 'dust', life: 0.24, maxLife: 0.24
+          });
         }
       }
 
@@ -3412,35 +3426,6 @@
 
       g.fillStyle = 'rgba(9, 13, 22, 0.35)';
       g.fillRect(tx + (((hash >> 4) % 7) * 8) + 4, ty + (((hash >> 7) % 7) * 8) + 6, 4, 2);
-
-      // Extra asphalt wear: fine cracks, repaired patches and shallow puddles.
-      if (hash % 5 === 0) {
-        const cx = tx + 9 + ((hash >>> 11) % 42);
-        const cy = ty + 8 + ((hash >>> 17) % 42);
-        g.strokeStyle = 'rgba(8, 11, 17, 0.58)';
-        g.lineWidth = 1;
-        g.beginPath();
-        g.moveTo(cx, cy);
-        g.lineTo(cx + 4, cy + 3);
-        g.lineTo(cx + 2, cy + 7);
-        g.lineTo(cx + 7, cy + 11);
-        g.stroke();
-      }
-      if (hash % 13 === 0) {
-        const px = tx + 12 + ((hash >>> 7) % 30);
-        const py = ty + 12 + ((hash >>> 13) % 30);
-        g.fillStyle = 'rgba(8, 12, 18, 0.34)';
-        g.fillRect(px, py, 17, 8);
-        g.fillStyle = 'rgba(148, 163, 184, 0.12)';
-        g.fillRect(px + 2, py + 1, 12, 2);
-      }
-      if (isRain && hash % 4 === 0) {
-        const px = tx + 8 + ((hash >>> 4) % 36);
-        const py = ty + 9 + ((hash >>> 12) % 36);
-        g.fillStyle = 'rgba(125, 211, 252, 0.16)';
-        g.fillRect(px, py, 19, 3);
-        g.fillRect(px + 4, py + 3, 11, 2);
-      }
 
       const isHorizRoad = (r % 8 === 0 || r % 8 === 1);
       const isVertRoad = (c % 8 === 0 || c % 8 === 1);
@@ -3970,10 +3955,43 @@
 
       for (const pt of state.particles) {
         const alpha = Math.max(0, pt.life / pt.maxLife);
+        const px = snapPx(pt.x);
+        const py = snapPx(pt.y);
+        const sz = Math.max(2, snapPx(pt.size));
+        ctx.save();
         ctx.globalAlpha = alpha;
         ctx.fillStyle = pt.color;
-        const sz = Math.max(2, snapPx(pt.size));
-        ctx.fillRect(snapPx(pt.x) - sz / 2, snapPx(pt.y) - sz / 2, sz, sz);
+        if (pt.kind === 'dust' || pt.kind === 'smoke') {
+          ctx.shadowColor = pt.color;
+          ctx.shadowBlur = pt.kind === 'smoke' ? 8 : 3;
+          ctx.beginPath();
+          ctx.ellipse(px, py, sz * 0.9, sz * 0.62, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pt.kind === 'spray') {
+          ctx.strokeStyle = pt.color;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px - (pt.vx || 0) * 0.045, py - (pt.vy || 0) * 0.045 - sz);
+          ctx.stroke();
+        } else if (pt.kind === 'spark') {
+          ctx.shadowColor = pt.color;
+          ctx.shadowBlur = 10;
+          ctx.fillRect(px - sz / 2, py - 1, sz, 2);
+          ctx.fillRect(px - 1, py - sz / 2, 2, sz);
+        } else if (pt.kind === 'shockwave') {
+          const progress = 1 - alpha;
+          ctx.strokeStyle = pt.color;
+          ctx.lineWidth = 3 * alpha + 0.5;
+          ctx.beginPath();
+          ctx.arc(px, py, 8 + progress * 66, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.shadowColor = pt.color;
+          ctx.shadowBlur = 5;
+          ctx.fillRect(px - sz / 2, py - sz / 2, sz, sz);
+        }
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
 
@@ -4034,6 +4052,49 @@
           ctx.lineTo(snapPx(r.x - r.len * 0.25), snapPx(r.y + r.len));
         }
         ctx.stroke();
+      }
+
+      // Cinematic post-processing kept subtle so the pixel-art world stays readable.
+      const vignette = ctx.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.22, w * 0.5, h * 0.48, Math.max(w, h) * 0.72);
+      vignette.addColorStop(0, 'rgba(0,0,0,0)');
+      vignette.addColorStop(1, 'rgba(2,6,23,0.42)');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, w, h);
+
+      if (state.player && !state.player.dead && state.player.hp < state.player.maxHp * 0.32) {
+        const danger = 0.055 + 0.045 * (0.5 + 0.5 * Math.sin(timeSec * 5.2));
+        ctx.fillStyle = `rgba(185, 28, 28, ${danger})`;
+        ctx.fillRect(0, 0, w, h);
+        const edge = ctx.createLinearGradient(0, 0, 0, h);
+        edge.addColorStop(0, 'rgba(127,29,29,0.22)');
+        edge.addColorStop(0.25, 'rgba(127,29,29,0)');
+        edge.addColorStop(0.75, 'rgba(127,29,29,0)');
+        edge.addColorStop(1, 'rgba(127,29,29,0.22)');
+        ctx.fillStyle = edge;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      if (state.playerCar && !state.playerCar.exploded) {
+        const speedRatio = Math.min(1, Math.abs(state.playerCar.forwardSpeed()) / Math.max(1, state.playerCar.maxSpeed));
+        if (speedRatio > 0.58) {
+          const blurAlpha = (speedRatio - 0.58) * 0.12;
+          ctx.strokeStyle = `rgba(226,232,240,${blurAlpha})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let i = 0; i < 9; i++) {
+            const y = ((i * 83 + timeSec * 260) % (h + 30)) - 15;
+            const x = (i * 137 + Math.sin(timeSec * 2 + i) * 24) % w;
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - 10 - speedRatio * 18, y + 2);
+          }
+          ctx.stroke();
+        }
+      }
+
+      if (state.player && state.player.muzzleFlash > 0) {
+        const flash = Math.min(0.12, state.player.muzzleFlash * 0.42);
+        ctx.fillStyle = `rgba(255,220,130,${flash})`;
+        ctx.fillRect(0, 0, w, h);
       }
     }
 
@@ -4261,4 +4322,3 @@
   </script>
 </body>
 </html>
-```

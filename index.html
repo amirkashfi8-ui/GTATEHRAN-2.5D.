@@ -1922,6 +1922,7 @@
       state.bank = saved && typeof saved.bank === 'number' ? Math.max(0, saved.bank) : 0;
       state.carUpgrades = saved && saved.carUpgrades ? { engine: Math.min(3, Math.max(0, saved.carUpgrades.engine|0)), brakes: Math.min(3, Math.max(0, saved.carUpgrades.brakes|0)), armor: Math.min(3, Math.max(0, saved.carUpgrades.armor|0)) } : { engine: 0, brakes: 0, armor: 0 };
       state.race = null;
+      state.escapeContract = null;
       state.wanted = saved && typeof saved.wanted === 'number' ? saved.wanted : 0;
       state.wantedTimer = 0;
       state.policeSpawnCooldown = 0;

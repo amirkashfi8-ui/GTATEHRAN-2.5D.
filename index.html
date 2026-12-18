@@ -1480,10 +1480,14 @@
         let braking = false;
 
         if (isPlayerDriving) {
-          if (controls.gas) throttle += 1;
-          if (controls.brake) {
-            throttle -= 0.75;
+          if (controls.handbrake) {
             braking = true;
+          } else {
+            if (controls.gas) throttle += 1;
+            if (controls.brake) {
+              throttle -= 0.75;
+              braking = true;
+            }
           }
           steer = controls.steer;
           if (this.isPolice) this.sirenPhase += dt * 11;
@@ -1534,7 +1538,8 @@
         const maxRev = -this.maxSpeed * 0.42;
         forwardSpd = Math.max(maxRev, Math.min(maxFwd, forwardSpd));
 
-        lateralSpd *= Math.pow(0.0018, dt);
+        // Handbrake temporarily reduces rear grip for a controllable drift.
+        lateralSpd *= Math.pow(controls.handbrake ? 0.22 : 0.0018, dt);
 
         // 8-way directional target steering when joystick/directional input is active
         const hasDirInput = Math.abs(steer) > 0.04 || (typeof controls.targetAngle === 'number' && !Number.isNaN(controls.targetAngle));
@@ -1579,35 +1584,34 @@
         const nextY = this.y + this.vy * dt;
         const hitRadius = Math.max(12, this.width * 0.56);
 
-        let hitWall = false;
         const sampleOffsets = [
           [nfx * (this.length * 0.42), nfy * (this.length * 0.42)],
           [-nfx * (this.length * 0.42), -nfy * (this.length * 0.42)],
           [nrx * (this.width * 0.42), nry * (this.width * 0.42)],
           [-nrx * (this.width * 0.42), -nry * (this.width * 0.42)]
         ];
-
-        for (const [ox, oy] of sampleOffsets) {
-          const col = Math.floor((nextX + ox) / TILE_SIZE);
-          const row = Math.floor((nextY + oy) / TILE_SIZE);
-          if (isTileSolid(grid, col, row)) {
-            hitWall = true;
-            break;
+        const isBlockedAt = (px, py) => {
+          if (px < hitRadius + 16 || px > WORLD_W - hitRadius - 16 ||
+              py < hitRadius + 16 || py > WORLD_H - hitRadius - 16) return true;
+          for (const [ox, oy] of sampleOffsets) {
+            const col = Math.floor((px + ox) / TILE_SIZE);
+            const row = Math.floor((py + oy) / TILE_SIZE);
+            if (isTileSolid(grid, col, row)) return true;
           }
-        }
+          return false;
+        };
 
-        if (nextX < hitRadius + 16 || nextX > WORLD_W - hitRadius - 16 ||
-            nextY < hitRadius + 16 || nextY > WORLD_H - hitRadius - 16) {
-          hitWall = true;
-        }
+        // Resolve each axis separately so the car can slide along walls.
+        const blockedX = isBlockedAt(nextX, this.y);
+        const blockedY = isBlockedAt(this.x, nextY);
+        const hitWall = blockedX && blockedY;
+        if (!blockedX) this.x = nextX;
+        else this.vx *= -0.12;
+        if (!blockedY) this.y = nextY;
+        else this.vy *= -0.12;
 
-        if (!hitWall) {
-          this.x = nextX;
-          this.y = nextY;
-        } else {
+        if (hitWall) {
           const impactSpeed = Math.hypot(this.vx, this.vy);
-          this.vx *= -0.22;
-          this.vy *= -0.22;
           if (this.driver === 'traffic') {
             this.angle = normalizeAngle(this.angle + Math.PI * 0.5 * this.aiDir);
             this.vx = Math.cos(this.angle) * 32;
@@ -2940,8 +2944,9 @@
         const brakeActive = input.brakeHeld;
 
         const carControls = {
-          gas: gasActive,
-          brake: brakeActive,
+          gas: gasActive && !brakeActive,
+          brake: brakeActive && !gasActive,
+          handbrake: gasActive && brakeActive,
           steer: steerInput,
           targetAngle: targetDirAngle
         };

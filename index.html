@@ -1503,11 +1503,13 @@
           if (d <= 62 && this.forwardSpeed() > 35) braking = true;
         } else if (this.driver === 'traffic') {
           this.aiTurnTimer -= dt;
-          throttle = 0.24;
+          throttle = 0.18 + Math.random() * 0.10;
           if (this.isPolice) this.sirenPhase += dt * 10;
           if (this.aiTurnTimer <= 0) {
-            this.aiTurnTimer = randRange(1.8, 3.6);
-            steer = randRange(-0.22, 0.22);
+            this.aiTurnTimer = randRange(1.4, 3.2);
+            this.aiDir *= Math.random() < 0.28 ? -1 : 1;
+            steer = this.aiDir * randRange(0.06, 0.20);
+            if (Math.random() < 0.12) braking = true;
           }
         } else {
           this.vx *= Math.pow(0.04, dt);
@@ -1783,6 +1785,7 @@
       bank: 0,
       carUpgrades: { engine: 0, brakes: 0, armor: 0 },
       race: null,
+      escapeContract: null,
       wanted: 0,
       wantedTimer: 0,
       policeSpawnCooldown: 0,
@@ -2395,9 +2398,12 @@
     function applyCarUpgrades(car) {
       if (!car || car._upgradeApplied) return;
       const u = state.carUpgrades || { engine: 0, brakes: 0, armor: 0 };
-      car.maxSpeed += u.engine * 9; car.accel += u.engine * 3.2;
-      car.brake += u.brakes * 5; car.maxHp += u.armor * 32;
-      car.hp = Math.min(car.maxHp, car.hp + u.armor * 32); car._upgradeApplied = true;
+      const prev = car._appliedUpgradeLevels || { engine: 0, brakes: 0, armor: 0 };
+      const de = u.engine - prev.engine, db = u.brakes - prev.brakes, da = u.armor - prev.armor;
+      car.maxSpeed += de * 9; car.accel += de * 3.2;
+      car.brake += db * 5; car.maxHp += da * 32;
+      car.hp = Math.min(car.maxHp, car.hp + da * 32);
+      car._appliedUpgradeLevels = { engine: u.engine, brakes: u.brakes, armor: u.armor }; car._upgradeApplied = true;
     }
     function getGarageTarget() {
       if (state.playerCar && !state.playerCar.exploded) return state.playerCar;
@@ -2412,7 +2418,7 @@
       const costs = { engine: [22000,38000,58000], brakes: [16000,28000,42000], armor: [20000,34000,50000] };
       const level = state.carUpgrades[kind] || 0; if (level >= 3) { showToast('این بخش به بالاترین سطح رسیده', 1600); return; }
       const cost = costs[kind][level]; if (state.money < cost) { showToast('پول کافی نداری', 1500); return; }
-      state.money -= cost; state.carUpgrades[kind] = level + 1; car._upgradeApplied = false; applyCarUpgrades(car);
+      state.money -= cost; state.carUpgrades[kind] = level + 1; applyCarUpgrades(car);
       sound.playPickup(); showToast('ارتقای ' + labels[kind] + ' به سطح ' + (level + 1) + ' انجام شد', 1900); saveGameState();
     }
     function startStreetRace() {
@@ -2421,7 +2427,23 @@
       state.race = { time: 48, distance: 0, target: 1650, reward: 42000, car: car };
       showToast('مسابقه شروع شد! ۱۶۵۰ متر را در ۴۸ ثانیه طی کن؛ سوار همین ماشین شو.', 3200); closeInterior();
     }
+    function startCourierContract() {
+      if (state.race) { showToast('یک مأموریت رانندگی فعال داری', 1500); return; }
+      const car = getGarageTarget(); if (!car) { showToast('برای مأموریت پیک، کنار یک خودرو باش', 1800); return; }
+      state.race = { time: 62, distance: 0, target: 2050, reward: 58000, car: car };
+      showToast('قرارداد پیک فوری: ۲۰۵۰ متر را در ۶۲ ثانیه طی کن؛ سوار همین خودرو شو.', 3000); closeInterior();
+    }
+    function startEscapeContract() {
+      if (state.wanted < 1) { showToast('فعلاً تحت تعقیب نیستی؛ این قرارداد فعال نمی‌شود.', 1800); return; }
+      state.escapeContract = { time: 65 };
+      showToast('قرارداد فرار فعال شد! ۶۵ ثانیه از دست پلیس فرار کن.', 2300); closeInterior();
+    }
     function updateStreetRace(dt) {
+      if (state.escapeContract) {
+        state.escapeContract.time -= dt;
+        if (state.wanted <= 0) { state.money += 35000; state.escapeContract = null; showToast('قرارداد فرار موفق شد! +۳۵,۰۰۰ تومان', 2400); }
+        else if (state.escapeContract.time <= 0) { state.escapeContract = null; showToast('قرارداد فرار ناموفق بود.', 1800); }
+      }
       const r = state.race; if (!r) return; r.time -= dt;
       if (state.playerCar === r.car && !r.car.exploded) r.distance += Math.abs(r.car.forwardSpeed()) * dt;
       if (r.distance >= r.target) { state.money += r.reward; state.race = null; sound.playPickup(); showToast('مسابقه را بردی! جایزه: ۴۲,۰۰۰ تومان', 2600); }
@@ -2527,6 +2549,8 @@
         addActionBtn('ارتقای ترمز (سطح بعدی)', 'bg-sky-700 hover:bg-sky-600', () => buyCarUpgrade('brakes'));
         addActionBtn('تقویت بدنه (سطح بعدی)', 'bg-slate-700 hover:bg-slate-600', () => buyCarUpgrade('armor'));
         addActionBtn('شروع مسابقه خیابانی — جایزه ۴۲,۰۰۰', 'bg-purple-700 hover:bg-purple-600', startStreetRace);
+        addActionBtn('قرارداد پیک فوری — جایزه ۵۸,۰۰۰', 'bg-indigo-700 hover:bg-indigo-600', startCourierContract);
+        addActionBtn('قرارداد فرار از پلیس — جایزه ۳۵,۰۰۰', 'bg-red-700 hover:bg-red-600', startEscapeContract);
         addActionBtn('تعمیر ماشین نزدیک (۱۰,۰۰۰)', 'bg-emerald-700 hover:bg-emerald-600', () => {
           const targetCar = state.playerCar || getNearbyVehicle();
           if (!targetCar) {

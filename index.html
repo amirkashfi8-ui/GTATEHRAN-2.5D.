@@ -1040,6 +1040,7 @@
       for (let br = 0; br < 8; br++) {
         for (let bc = 0; bc < 8; bc++) {
           if (br === 3 && bc === 3) continue;
+          if (br === 6 && bc === 5) continue; // رزرو قطعه صنعتی برای گاراژ
           if (br === 2 && bc === 3) continue;
           if (br === 3 && bc === 2) continue;
           if (br === 4 && bc === 3) continue;
@@ -1190,6 +1191,18 @@
         label: 'بوتیک لباس'
       });
 
+      // گاراژ مستقل تیونینگ و مسابقات در منطقه صنعتی جنوب‌شرقی
+      for (let r = 51; r <= 54; r++) for (let c = 43; c <= 46; c++) grid[r][c] = 2;
+      grid[52][47] = 4;
+      grid[52][48] = 4;
+      buildings.push({
+        x: 43 * TILE_SIZE, y: 51 * TILE_SIZE,
+        w: 4 * TILE_SIZE, h: 4 * TILE_SIZE,
+        roofColor: '#1e293b', wallColor: '#0f172a',
+        trimColor: '#06b6d4', districtId: 'industrial',
+        label: 'گاراژ تیونینگ و مسابقات'
+      });
+
       const interiors = [
         {
           id: 'seti_house',
@@ -1219,6 +1232,16 @@
           npcs: [
             { name: 'فروشنده', color: '#ea580c', hair: '#0f172a', x: 0.50, y: 0.34 }
           ]
+        },
+        {
+          id: 'tuning_garage',
+          title: 'گاراژ تیونینگ و مسابقات آریاشهر',
+          subtitle: 'ارتقای ماشین، تعمیر تخصصی، مسابقه خیابانی و قراردادهای رانندگی',
+          doorX: 47.4 * TILE_SIZE,
+          doorY: 52.5 * TILE_SIZE,
+          color: '#06b6d4',
+          story: 'به مرکز تیونینگ آریاشهر خوش اومدی؛ اینجا ماشینت رو تقویت کن، تعمیرش کن یا برای مسابقه و قراردادهای رانندگی ثبت‌نام کن.',
+          npcs: [{ name: 'مکانیک مسابقات', color: '#06b6d4', hair: '#0f172a', x: 0.50, y: 0.34 }]
         },
         {
           id: 'clothing_boutique',
@@ -2546,6 +2569,7 @@
             showToast('زره ۱۰۰٪ شد', 1600);
           } else showToast('پول کافی نداری', 1500);
         });
+      } else if (house.id === 'tuning_garage') {
         addActionBtn('ارتقای موتور (سطح بعدی)', 'bg-amber-700 hover:bg-amber-600', () => buyCarUpgrade('engine'));
         addActionBtn('ارتقای ترمز (سطح بعدی)', 'bg-sky-700 hover:bg-sky-600', () => buyCarUpgrade('brakes'));
         addActionBtn('تقویت بدنه (سطح بعدی)', 'bg-slate-700 hover:bg-slate-600', () => buyCarUpgrade('armor'));

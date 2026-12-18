@@ -1534,7 +1534,8 @@
           forwardSpd *= Math.pow(0.45, dt);
         }
 
-        const maxFwd = (this.isPolice && pursuitTarget && !isPlayerDriving) ? this.maxSpeed * 0.88 : this.maxSpeed;
+        const pursuitBoost = state.wanted >= 4 ? 1.08 : (state.wanted >= 2 ? 1.02 : 0.92);
+        const maxFwd = (this.isPolice && pursuitTarget && !isPlayerDriving) ? this.maxSpeed * pursuitBoost : this.maxSpeed;
         const maxRev = -this.maxSpeed * 0.42;
         forwardSpd = Math.max(maxRev, Math.min(maxFwd, forwardSpd));
 
@@ -1779,6 +1780,9 @@
       running: false,
       activeInterior: null,
       money: 50000,
+      bank: 0,
+      carUpgrades: { engine: 0, brakes: 0, armor: 0 },
+      race: null,
       wanted: 0,
       wantedTimer: 0,
       policeSpawnCooldown: 0,
@@ -1862,8 +1866,8 @@
 
       const activePoliceCars = state.vehicles.filter((v) => v.isPolice && !v.exploded);
       const activeOfficers = state.peds.filter((p) => !p.dead && p.role === 'police');
-      const maxCars = Math.min(2, Math.max(1, Math.ceil(state.wanted / 2)));
-      const maxOfficers = Math.min(4, Math.max(1, Math.ceil(state.wanted))); 
+      const maxCars = Math.min(3, Math.max(1, Math.ceil(state.wanted / 1.7)));
+      const maxOfficers = Math.min(5, Math.max(1, Math.ceil(state.wanted * 1.15))); 
 
       if (forceCar && activePoliceCars.length < maxCars) {
         const carSpot = findRoadSpot(mapData.grid, px, py, 430, 620);
@@ -1912,6 +1916,9 @@
       const startY = saved && typeof saved.y === 'number' ? saved.y : 24 * TILE_SIZE;
 
       state.money = saved && typeof saved.money === 'number' ? saved.money : 50000;
+      state.bank = saved && typeof saved.bank === 'number' ? Math.max(0, saved.bank) : 0;
+      state.carUpgrades = saved && saved.carUpgrades ? { engine: Math.min(3, Math.max(0, saved.carUpgrades.engine|0)), brakes: Math.min(3, Math.max(0, saved.carUpgrades.brakes|0)), armor: Math.min(3, Math.max(0, saved.carUpgrades.armor|0)) } : { engine: 0, brakes: 0, armor: 0 };
+      state.race = null;
       state.wanted = saved && typeof saved.wanted === 'number' ? saved.wanted : 0;
       state.wantedTimer = 0;
       state.policeSpawnCooldown = 0;
@@ -1952,6 +1959,7 @@
       setTextById('radioChannelLabel', `رادیو: ${sound.getCurrentChannel().label}`);
 
       state.vehicles.push(new VehicleEntity(30.5 * TILE_SIZE, 24.5 * TILE_SIZE, 0, 'paykan'));
+      applyCarUpgrades(state.vehicles[0]);
 
       for (let i = 0; i < 28; i++) {
         const spot = findRoadSpot(mapData.grid, startX, startY, 200);
@@ -2009,6 +2017,8 @@
           hp: state.player.hp,
           armor: state.player.armor,
           money: state.money,
+          bank: state.bank,
+          carUpgrades: state.carUpgrades,
           wanted: state.wanted,
           drunkTimer: state.drunkTimer,
           timeOfDay: state.timeOfDay,
@@ -2381,6 +2391,53 @@
       }
     }
 
+    // GARAGE, STREET RACES & SAFEHOUSE SYSTEMS (GAMEPLAY ONLY; NO RENDER CHANGES)
+    function applyCarUpgrades(car) {
+      if (!car || car._upgradeApplied) return;
+      const u = state.carUpgrades || { engine: 0, brakes: 0, armor: 0 };
+      car.maxSpeed += u.engine * 9; car.accel += u.engine * 3.2;
+      car.brake += u.brakes * 5; car.maxHp += u.armor * 32;
+      car.hp = Math.min(car.maxHp, car.hp + u.armor * 32); car._upgradeApplied = true;
+    }
+    function getGarageTarget() {
+      if (state.playerCar && !state.playerCar.exploded) return state.playerCar;
+      const near = getNearbyVehicle(); if (near && !near.isPolice) return near;
+      let best = null, bestD = 190;
+      for (const car of state.vehicles) { if (car.exploded || car.isPolice || car.driver === 'traffic') continue; const d = dist(state.player.x, state.player.y, car.x, car.y); if (d < bestD) { bestD = d; best = car; } }
+      return best;
+    }
+    function buyCarUpgrade(kind) {
+      const car = getGarageTarget(); if (!car) { showToast('برای ارتقا باید کنار یک خودروی سالم باشی', 1900); return; }
+      const labels = { engine: 'موتور', brakes: 'ترمز', armor: 'بدنه' };
+      const costs = { engine: [22000,38000,58000], brakes: [16000,28000,42000], armor: [20000,34000,50000] };
+      const level = state.carUpgrades[kind] || 0; if (level >= 3) { showToast('این بخش به بالاترین سطح رسیده', 1600); return; }
+      const cost = costs[kind][level]; if (state.money < cost) { showToast('پول کافی نداری', 1500); return; }
+      state.money -= cost; state.carUpgrades[kind] = level + 1; car._upgradeApplied = false; applyCarUpgrades(car);
+      sound.playPickup(); showToast('ارتقای ' + labels[kind] + ' به سطح ' + (level + 1) + ' انجام شد', 1900); saveGameState();
+    }
+    function startStreetRace() {
+      if (state.race) { showToast('یک مسابقه در حال برگزاری است', 1500); return; }
+      const car = getGarageTarget(); if (!car) { showToast('اول یک خودروی غیرپلیس نزدیک خودت پیدا کن', 1800); return; }
+      state.race = { time: 48, distance: 0, target: 1650, reward: 42000, car: car };
+      showToast('مسابقه شروع شد! ۱۶۵۰ متر را در ۴۸ ثانیه طی کن؛ سوار همین ماشین شو.', 3200); closeInterior();
+    }
+    function updateStreetRace(dt) {
+      const r = state.race; if (!r) return; r.time -= dt;
+      if (state.playerCar === r.car && !r.car.exploded) r.distance += Math.abs(r.car.forwardSpeed()) * dt;
+      if (r.distance >= r.target) { state.money += r.reward; state.race = null; sound.playPickup(); showToast('مسابقه را بردی! جایزه: ۴۲,۰۰۰ تومان', 2600); }
+      else if (r.time <= 0 || r.car.exploded) { state.race = null; showToast('مسابقه را باختی؛ دفعه بعد سریع‌تر برون!', 2200); }
+    }
+    function depositSafehouse(amount) {
+      const value = Math.min(state.money, amount); if (value <= 0) { showToast('پول نقدی برای سپرده‌گذاری نداری', 1500); return; }
+      state.money -= value; state.bank += value; showToast(value.toLocaleString('fa-IR') + ' تومان در گاوصندوق ذخیره شد', 1900); saveGameState();
+    }
+    function withdrawSafehouse(amount) {
+      const value = Math.min(state.bank, amount); if (value <= 0) { showToast('موجودی گاوصندوق کافی نیست', 1500); return; }
+      state.bank -= value; state.money += value; showToast(value.toLocaleString('fa-IR') + ' تومان برداشت شد', 1700); saveGameState();
+    }
+
+    // =========================================================================
+    // 7. INTERIORS (SETI'S HOUSE, SAMIRA'S HOME, WEAPON SHOP & BOUTIQUE)
     // =========================================================================
     // 7. INTERIORS (SETI'S HOUSE, SAMIRA'S HOME, WEAPON SHOP & BOUTIQUE)
     // =========================================================================
@@ -2466,6 +2523,10 @@
             showToast('زره ۱۰۰٪ شد', 1600);
           } else showToast('پول کافی نداری', 1500);
         });
+        addActionBtn('ارتقای موتور (سطح بعدی)', 'bg-amber-700 hover:bg-amber-600', () => buyCarUpgrade('engine'));
+        addActionBtn('ارتقای ترمز (سطح بعدی)', 'bg-sky-700 hover:bg-sky-600', () => buyCarUpgrade('brakes'));
+        addActionBtn('تقویت بدنه (سطح بعدی)', 'bg-slate-700 hover:bg-slate-600', () => buyCarUpgrade('armor'));
+        addActionBtn('شروع مسابقه خیابانی — جایزه ۴۲,۰۰۰', 'bg-purple-700 hover:bg-purple-600', startStreetRace);
         addActionBtn('تعمیر ماشین نزدیک (۱۰,۰۰۰)', 'bg-emerald-700 hover:bg-emerald-600', () => {
           const targetCar = state.playerCar || getNearbyVehicle();
           if (!targetCar) {
@@ -2524,6 +2585,12 @@
           const films = ['یک فیلم کمدی دیدید و از خنده ریسه رفتید؛ پیچا هم جلوی تلویزیون نشست.', 'یک فیلم معمایی دیدید و تا آخرش حدس می‌زدید قاتل کیه؛ سمیرا درست حدس زد!', 'فیلم آرومی تماشا کردید؛ پیچا روی پاهای امیر خوابش برد.'];
           setTextById('interiorStoryText', films[Math.floor(Math.random() * films.length)]);
           showToast('شب فیلم در خونه سمیرا 🎬', 1800);
+        });
+        addActionBtn('سپرده‌گذاری ۲۰,۰۰۰ در گاوصندوق', 'bg-emerald-700 hover:bg-emerald-600', () => depositSafehouse(20000));
+        addActionBtn('برداشت ۲۰,۰۰۰ از گاوصندوق', 'bg-sky-700 hover:bg-sky-600', () => withdrawSafehouse(20000));
+        addActionBtn('پنهان شدن از پلیس', 'bg-slate-700 hover:bg-slate-600', () => {
+          state.wanted = Math.max(0, state.wanted - 2.2); state.wantedTimer = 0;
+          showToast('در مخفیگاه امنی؛ سطح تعقیب کاهش یافت.', 2000);
         });
         addActionBtn('ذخیره پیشرفت', 'bg-emerald-700 hover:bg-emerald-600', () => {
           saveGameState();
@@ -3003,6 +3070,7 @@
         }
       }
 
+      updateStreetRace(dt);
       collectPickups();
 
       for (const v of state.vehicles) {

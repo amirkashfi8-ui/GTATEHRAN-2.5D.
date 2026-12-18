@@ -494,7 +494,7 @@
 
         if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
           const swCode = `
-            const CACHE_NAME = 'tehran-crime-pwa-v01';
+            const CACHE_NAME = 'tehran-crime-pwa-v02';
             const PRECACHE_URLS = [self.registration.scope];
 
             self.addEventListener('install', (event) => {
@@ -1224,11 +1224,11 @@
         {
           id: 'gun_shop',
           title: 'اسلحه‌فروشی آریاشهر',
-          subtitle: 'خرید سلاح، خشاب، زره، سلامت و تعمیر خودرو با پول بازی',
+          subtitle: 'خرید سلاح، مهمات و زره با پول داخل بازی',
           doorX: 22.4 * TILE_SIZE,
           doorY: 28.5 * TILE_SIZE,
           color: '#f97316',
-          story: 'به اسلحه‌فروشی آریاشهر خوش اومدی؛ هر چی اسلحه، تیر، زره یا تعمیر ماشین لازم داری با پولی که درآوردی بخر.',
+          story: 'به اسلحه‌فروشی آریاشهر خوش اومدی؛ اینجا فقط سلاح، مهمات و زره می‌خری. برای تعمیر و ارتقای خودرو به گاراژ تیونینگ برو.',
           npcs: [
             { name: 'فروشنده', color: '#ea580c', hair: '#0f172a', x: 0.50, y: 0.34 }
           ]
